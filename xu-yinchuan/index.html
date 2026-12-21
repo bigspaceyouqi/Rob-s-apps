@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="学许银川">
+<meta name="theme-color" content="#7a1610">
+<title>跟许银川学象棋</title>
+<meta name="claude:search" content="中国象棋学习应用：逐步复盘许银川的30盘经典胜局，每一步都用大白话讲解为什么这样走、有什么好处，分开局、中局、残局。可以一步步播放，也可以玩“猜一猜许银川下一步”练习，还有风格总结和新手术语表。像一个带讲解的象棋打谱软件。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ead6,#1b1410);--card:light-dark(#fffaf0,#2a201a);--ink:light-dark(#241a12,#f1e6d4);--mute:light-dark(#6e5b48,#b8a690);--red:light-dark(#b3261e,#ff6b5e);--line:light-dark(#e3d3b6,#463629);--wood:#e7c48a;--wood2:#d4a862;--gold:light-dark(#9a6a12,#e8b552)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif SC",serif;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#7a1610;color:#fbe9cf;padding:14px 16px 0}
+header .in{max-width:1180px;margin:auto}
+header h1{font-size:clamp(26px,6vw,40px);font-weight:900;letter-spacing:.02em}
+header p{margin:4px 0 10px;color:#f1cfa6;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;color:#f1cfa6;padding:10px 14px;min-height:44px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:auto;padding:14px 14px 60px}
+.view[hidden]{display:none}
+</style>
+<header><div class="in">
+<h1>跟许银川学象棋</h1>
+<p>30盘经典胜局 · 每一步都用大白话讲清楚</p>
+<nav role="tablist">
+<button role="tab" data-v="play" aria-selected="true">逐步复盘</button>
+<button role="tab" data-v="style" aria-selected="false">许银川的风格</button>
+<button role="tab" data-v="words" aria-selected="false">新手词典</button>
+</nav></div></header>
+
+<style>
+.pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.pick .cur{flex:1 1 220px;min-width:0}
+.pick .cur b{font-family:"Noto Serif SC",serif;font-size:20px;display:block}
+.pick .cur span{font-size:14px;color:var(--mute)}
+.pick button{background:var(--red);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+#gamelist{margin-bottom:14px}
+#gamelist[hidden]{display:none}
+#gamelist h3{font-size:16px;margin:12px 0 6px;color:var(--mute);font-family:inherit}
+#gamelist .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+#gamelist button{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;text-align:left;min-height:44px}
+#gamelist button b{display:block;font-family:"Noto Serif SC",serif}
+#gamelist button span{font-size:13px;color:var(--mute)}
+#gamelist button[aria-pressed=true]{border-color:var(--red)}
+.loading{padding:40px;text-align:center;color:var(--mute)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,520px) minmax(0,1fr)}}
+.boardwrap{background:var(--wood);border-radius:14px;padding:6px;box-shadow:0 6px 20px #0003}
+#board{display:block;width:100%;height:auto;touch-action:manipulation}
+.ctrl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.ctrl button{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:48px;font-size:18px;font-weight:600}
+.ctrl button.main{background:var(--red);color:#fff;border-color:transparent}
+.ctrl button:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.prog{font-size:14px;color:var(--mute);margin-left:auto}
+input[type=range]{width:100%;margin-top:10px;accent-color:var(--red);height:28px}
+</style>
+<section class="view" id="v-play">
+<div class="pick"><div class="cur" id="cur"><b>正在载入棋谱…</b><span id="loadmsg"></span></div><button id="bList" aria-expanded="false">换一盘（30盘）</button></div>
+<div id="gamelist" hidden></div>
+<div class="layout">
+<div>
+<div class="boardwrap"><svg id="board" viewBox="0 0 900 1000" role="img" aria-label="象棋棋盘"></svg></div>
+<input type="range" id="slider" min="0" max="1" value="0" aria-label="跳到第几步">
+<div class="ctrl">
+<button id="bFirst" aria-label="回到开始">⏮</button>
+<button id="bPrev" aria-label="上一步">◀</button>
+<button id="bNext" class="main" aria-label="下一步">下一步</button>
+<button id="bAuto" aria-label="自动播放">▶▶</button>
+<button id="bLast" aria-label="到最后">⏭</button>
+</div>
+<div class="row" id="phases"></div>
+<div class="row">
+<button class="chip" id="bGuess" aria-pressed="false">猜一猜模式</button>
+<button class="chip" id="bFlip" aria-pressed="false">翻转棋盘</button>
+<span class="prog" id="score"></span>
+</div>
+</div>
+
+<style>
+.note{background:var(--card);border-radius:14px;padding:16px 18px;border:1px solid var(--line)}
+.note .mv{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.note .mv h2{font-size:28px;font-weight:900}
+.note .mv .who{font-size:14px;padding:2px 10px;border-radius:999px;background:var(--line)}
+.note .mv .who.xu{background:var(--red);color:#fff}
+.note .tags{font-size:14px;color:var(--mute)}
+.note h3{font-size:17px;margin:14px 0 4px;color:var(--red)}
+.note h3.g{color:var(--gold)}
+.note p{margin:0 0 6px}
+.star{color:var(--gold);font-weight:700}
+.guessbox{margin-top:12px;padding:12px 14px;border-radius:12px;background:light-dark(#fdf0d0,#3a2c15);border:1px dashed var(--gold)}
+.guessbox button{margin-top:8px}
+.list{position:relative;margin-top:16px;background:var(--card);border-radius:14px;border:1px solid var(--line);max-height:420px;overflow-y:auto}
+.list .ph{position:sticky;top:0;background:var(--line);padding:4px 12px;font-weight:600;font-size:14px}
+.list .r{display:grid;grid-template-columns:3em minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.list .r span{padding:6px 8px;font-size:15px}
+.list button{background:none;border:0;text-align:left;padding:8px;min-height:40px;border-radius:6px}
+.list button.cur{background:var(--red);color:#fff}
+.list button.k::after{content:" ★";color:var(--gold)}
+.list button.cur.k::after{color:#ffe08a}
+</style>
+<div>
+<div class="note" id="note" aria-live="polite"></div>
+<div class="list" id="list"></div>
+</div>
+</div>
+</section>
+
+<style>
+.prose{max-width:760px}
+.prose h2{font-size:30px;margin:6px 0 10px}
+.prose h3{font-size:21px;margin:22px 0 6px;color:var(--red)}
+.prose p{margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.cards div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.cards b{font-family:"Noto Serif SC",serif;font-size:18px;display:block;margin-bottom:4px}
+.steps{counter-reset:s;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:8px 0 8px 44px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700}
+.src{font-size:14px;color:var(--mute)}
+.src a{color:var(--mute)}
+</style>
+<section class="view prose" id="v-style" hidden>
+<h2>许银川怎么下棋：稳、换、磨</h2>
+<p>许银川，1975年生，广东惠来人，六次全国个人冠军。大家说他下棋像打太极：不急不躁，看起来平平淡淡，却总能慢慢赢。他的残局特别厉害，外号叫“鬼魅残功”。</p>
+<p>把这30盘棋连起来看，他的赢法可以概括成三个字：<b>稳、换、磨</b>。</p>
+<div class="cards">
+<div><b>稳：先把家修好</b>开局爱走“飞相局”（相三进五）或“仙人指路”（兵七进一），很早就补仕、飞相。先不进攻，等对方先露出破绽。</div>
+<div><b>换：领先就兑子</b>对方的子活跃，他就主动兑掉；自己稍微占优，也主动兑子。棋子越少越简单，越比基本功，而基本功正是他最强的地方。</div>
+<div><b>磨：残局一点点吃</b>中局专吃对方没保护的卒；残局用马、炮护着兵慢慢冲进九宫，最后用兵去换士。士没了，将就没人保护了。</div>
+</div>
+<h3>你可以马上模仿的 6 个习惯</h3>
+<ol class="steps">
+<li><b>开局先出马、再出车。</b>马不出来，车就被堵在家里。</li>
+<li><b>早一点补仕、飞相。</b>家修好了，打起来才不怕被偷袭。</li>
+<li><b>每走一步，先看有没有“无根子”。</b>自己的子有没有人保护？对方哪个子没人保护？没人保护的子就是目标。</li>
+<li><b>被攻击时，躲的同时去打对方。</b>这叫“躲中带打”，一步棋做两件事。</li>
+<li><b>领先了就换子。</b>不要贪攻，把局面变简单，安安稳稳赢。</li>
+<li><b>残局里兵是宝。</b>兵往对方九宫靠，靠到士旁边，就能用一个兵去换一个士。</li>
+</ol>
+<h3>怎么用这个 App 学</h3>
+<p>第一遍：在“逐步复盘”里一步一步点“下一步”，把讲解读完，不懂的词去“新手词典”查。</p>
+<p>第二遍：打开“猜一猜模式”。轮到许银川走时，棋子会停下来，你先在棋盘上点一个红子、再点它要去的地方，猜他会怎么走。猜对了说明你开始有他的感觉了。</p>
+<p>第三遍：只看带 ★ 的关键步，想一想“如果是我，会不会这样走？”</p>
+<p class="src">棋谱来源：象棋巫师棋谱仓库 xqbase.com，30盘都是许银川赢的正式比赛对局，每一步都用程序核对过是合法着法。标着“精讲”的3盘，每一步讲解都是人工逐步写的；另外27盘的开头介绍和总结是人工写的，每一步的讲解由程序分析棋盘局面（吃了什么、将军、攻击和保护了哪些子、下一步做了什么）后用大白话生成。这些都是教学说明，不是电脑引擎的精确分析。</p>
+</section>
+
+<style>
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:10px}
+.words div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.words b{font-family:"Noto Serif SC",serif;font-size:18px;color:var(--red);display:block}
+</style>
+<section class="view prose" id="v-words" hidden style="max-width:1180px">
+<h2>新手词典</h2>
+<h3>先学会看棋谱</h3>
+<p>棋谱一步写四个字，比如“炮二平五”：<b>第1个字</b>是哪个子；<b>第2个字</b>是它现在在哪一条竖线上；<b>第3个字</b>是怎么走（进＝往前，退＝往后，平＝横着走）；<b>第4个字</b>是走几格或走到哪条线。</p>
+<p>竖线怎么数：红方从<b>自己的右手边</b>往左数，用中文数字“一到九”；黑方也从自己的右手边数，用阿拉伯数字“1到9”。所以红方的“五”和黑方的“5”都是正中间那条线。</p>
+<p>车、炮、兵、帅走直线：“进三”就是往前走3格；“平五”就是横着走到第五条线。马、相、仕走斜线：最后一个字是它<b>落到哪条线</b>，比如“马二进三”是马从二路跳到三路。</p>
+<p>“前马、后马”：同一条线上有两个一样的子时，用“前、后”区分哪一个。</p>
+<div class="words" id="glossary"></div>
+</section>
+<script>
+{
+const WORDS = [
+['将军','威胁下一步就吃掉对方的将（帅），对方必须马上处理，叫“应将”。'],
+['炮架','炮吃子时必须隔着一个子跳过去，中间那个子就叫炮架，自己的、对方的都行。'],
+['无根子','没有任何自己的子保护的棋子。被攻击了就会被白吃，是最好的进攻目标。'],
+['先手','你走一步，逼得对方必须回应，主动权就在你手里。反过来叫“后手”。'],
+['兑子','双方互相吃掉价值差不多的子，比如车换车。许银川领先时最爱兑子。'],
+['弃子','故意让对方吃掉自己一个子，换取更大的好处，比如抢到将军的机会。'],
+['飞相局','第一步走“相三进五”。先把中间守稳，许银川最爱的开局之一。'],
+['仙人指路','第一步走“兵七进一”。先推一个兵试探对方，再决定怎么下。'],
+['中炮','把炮摆到正中间那条线上，对准对方的将，是最常见的进攻开局。'],
+['横车','车先往前走一格，再横着平到中间或另一边，出车更灵活。'],
+['巡河车','车站在自己这边的河边那一排，可以左右来回支援。'],
+['卒林线','对方卒（兵）一开始站的那一排。车站在这里可以横着吃卒。'],
+['肋道','九宫两边的那两条竖线（四路、六路）。车站在这里能从侧面攻击将。'],
+['过河兵','走过了河的兵。过河前只能往前走，过河后还能横着走，威力大很多。'],
+['九宫','将（帅）和士（仕）住的那个画了叉的“米”字格。'],
+['补仕','把仕走到九宫正中间，给将（帅）加一层保护。'],
+['盘头马','马跳到中间兵的前面那个位置，站在中路很灵活。'],
+['连环马','两匹马互相保护的站位，对方吃一个，另一个就能吃回来。'],
+['蹩马腿','马走“日”字时，靠近马的那一格如果有子，马就跳不过去。'],
+['躲中带打','自己的子被攻击，躲开的同时去攻击对方的子，一步做两件事。'],
+['截断','对方两个子互相保护，你往它们中间插一个子，保护就断了。'],
+['将军抽子','将军的同时还攻击另一个子，对方先应将，另一个子就保不住了。'],
+['弃兵破士','残局里用兵去换对方的士。士没了，将就失去保护，容易被将死。'],
+['残局','棋子很少时的阶段。比的是基本功和耐心，许银川最强的就是残局。'],
+];
+document.getElementById('glossary').innerHTML = WORDS.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+
+let GAMES=[];
+const INIT = ["rnbakabnr",".........",".c.....c.","p.p.p.p.p",".........",".........","P.P.P.P.P",".C.....C.",".........","RNBAKABNR"];
+const RN={R:'车',N:'马',B:'相',A:'仕',K:'帅',C:'炮',P:'兵'}, BN={r:'车',n:'马',b:'象',a:'士',k:'将',c:'炮',p:'卒'};
+function prep(){ for (const g of GAMES){
+  let b = INIT.map(r=>r.split(''));
+  g.pos=[b.map(r=>r.slice())];
+  for (const p of g.plies){ const [fx,fy]=p.f,[tx,ty]=p.t; b[ty][tx]=b[fy][fx]; b[fy][fx]='.'; g.pos.push(b.map(r=>r.slice())); }
+  g.phaseOf = k => (g.phases.find(([a,z])=>k>=a&&k<=z)||[0,0,''])[2];
+} }
+
+let store={}; try{store=JSON.parse(localStorage.getItem('xyc')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('xyc',JSON.stringify(store))}catch(e){}};
+let gi=0, k=0, flip=false;
+let guess=false, sel=null, tries=0, revealed=false, timer=null;
+store.right=store.right||0; store.total=store.total||0;
+
+const $=id=>document.getElementById(id);
+const svg=$('board');
+const X=x=>50+100*(flip?8-x:x), Y=y=>50+100*(flip?9-y:y);
+function grid(){
+  let s=`<rect x="0" y="0" width="900" height="1000" fill="#e7c48a"/>`;
+  s+=`<g stroke="#5a3a17" stroke-width="3" fill="none">`;
+  s+=`<rect x="50" y="50" width="800" height="900" stroke-width="5"/>`;
+  for(let y=1;y<9;y++) s+=`<line x1="50" y1="${Y(y)}" x2="850" y2="${Y(y)}"/>`;
+  for(let x=1;x<8;x++){ s+=`<line x1="${X(x)}" y1="50" x2="${X(x)}" y2="450"/><line x1="${X(x)}" y1="550" x2="${X(x)}" y2="950"/>`; }
+  s+=`<path d="M350 50L550 250M550 50L350 250M350 750L550 950M550 750L350 950"/></g>`;
+  s+=`<text x="250" y="512" font-size="44" fill="#5a3a17" text-anchor="middle" font-family="Noto Serif SC,serif">楚 河</text><text x="650" y="512" font-size="44" fill="#5a3a17" text-anchor="middle" font-family="Noto Serif SC,serif">汉 界</text>`;
+  return s;
+}
+const GRID=grid();
+function labels(){ let s='';
+  for(let x=0;x<9;x++){ const sx=50+100*x;
+    const bot=flip?String(9-x):'九八七六五四三二一'[x], top=flip?'一二三四五六七八九'[x]:String(x+1);
+    s+=`<text x="${sx}" y="990" font-size="26" fill="#5a3a17" text-anchor="middle">${bot}</text><text x="${sx}" y="30" font-size="24" fill="#5a3a17" text-anchor="middle">${top}</text>`; }
+  return s; }
+function draw(){
+  const g=GAMES[gi], b=g.pos[k], last=k>0?g.plies[k-1]:null;
+  let s=GRID+labels();
+  if(last){
+    const [fx,fy]=last.f,[tx,ty]=last.t;
+    s+=`<rect x="${X(fx)-46}" y="${Y(fy)-46}" width="92" height="92" fill="none" stroke="#2a7" stroke-width="5" stroke-dasharray="12 8" rx="10"/>`;
+  }
+  if(guess&&sel){ s+=`<circle cx="${X(sel[0])}" cy="${Y(sel[1])}" r="49" fill="none" stroke="#1d6fd8" stroke-width="7"/>`; }
+  for(let y=0;y<10;y++)for(let x=0;x<9;x++){
+    const p=b[y][x]; if(p==='.')continue;
+    const red=p===p.toUpperCase(), ch=red?RN[p]:BN[p];
+    const hl=last&&last.t[0]===x&&last.t[1]===y;
+    s+=`<g><circle cx="${X(x)}" cy="${Y(y)}" r="43" fill="#f8e7c4" stroke="${hl?'#2a7':(red?'#b3261e':'#222')}" stroke-width="${hl?7:4}"/>`+
+       `<circle cx="${X(x)}" cy="${Y(y)}" r="35" fill="none" stroke="${red?'#b3261e':'#222'}" stroke-width="2"/>`+
+       `<text x="${X(x)}" y="${Y(y)+15}" font-size="44" font-weight="900" text-anchor="middle" fill="${red?'#b3261e':'#1a1a1a'}" font-family="Noto Serif SC,serif">${ch}</text></g>`;
+  }
+  if(last){
+    const [fx,fy]=last.f,[tx,ty]=last.t, ax=X(fx),ay=Y(fy),bx=X(tx),by=Y(ty), L=Math.hypot(bx-ax,by-ay), ux=(bx-ax)/L, uy=(by-ay)/L;
+    const ex=bx-ux*46, ey=by-uy*46;
+    s+=`<line x1="${ax+ux*20}" y1="${ay+uy*20}" x2="${ex}" y2="${ey}" stroke="#2a7" stroke-width="9" stroke-linecap="round" opacity=".75"/>`+
+       `<path d="M${ex+ux*4} ${ey+uy*4} L${ex-ux*26-uy*18} ${ey-uy*26+ux*18} L${ex-ux*26+uy*18} ${ey-uy*26-ux*18}Z" fill="#2a7" opacity=".85"/>`;
+  }
+  svg.innerHTML=s;
+}
+
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const xuRed=()=>GAMES[gi].side==='r';
+const isXuPly=j=>(j%2===0)===xuRed();   /* j = 0-based ply index */
+function waitingGuess(){ const g=GAMES[gi]; return guess && k<g.plies.length && isXuPly(k) && !revealed; }
+function note(){
+  const g=GAMES[gi]; let h='';
+  if(k===0){
+    h=`<div class="tags">${esc(g.event)} · ${esc(g.date)}</div><h2 style="font-size:26px;margin:6px 0">${esc(g.title)}</h2>`+
+      `<div class="tags">开局：${esc(g.opening)} · 结果：${esc(g.result)}</div><h3>这盘棋讲什么</h3><p>${esc(g.intro)}</p>`+
+      `<p class="tags">${g.side==='r'?'许银川执红先走。':'许银川执黑后走（棋盘已翻转，许银川的黑子在下方）。'}${g.hand?'本盘是“精讲”：每一步讲解都是人工逐步写的。':''}点“下一步”开始。</p>`;
+  } else {
+    const p=g.plies[k-1], xu=isXuPly(k-1), mv=Math.floor((k-1)/2)+1, key=g.key.includes(k);
+    h=`<div class="mv"><h2>${esc(p.n)}</h2><span class="who ${xu?'xu':''}">${xu?'许银川（'+(xuRed()?'红':'黑')+'）':'对手（'+(xuRed()?'黑':'红')+'）'}</span>${key?'<span class="star">★ 关键一步</span>':''}</div>`+
+      `<div class="tags">第 ${mv} 回合 · ${esc(g.phaseOf(k))}${p.cap?` · 吃掉对方的${esc(p.cap)}`:''}${p.chk?' · 将军！':''}</div>`;
+    if(xu) h+=`<h3>为什么这样走</h3><p>${esc(p.why)}</p><h3 class="g">这样走有什么好处</h3><p>${esc(p.gain.replace(/^好处：/,''))}</p>`;
+    else h+=`<h3>对手在想什么</h3><p>${esc(p.opp)}</p>`;
+    if(k===g.plies.length) h+=`<h3>这盘棋你要记住</h3><p style="white-space:pre-line">${esc(g.summary)}</p>`;
+  }
+  if(waitingGuess()){
+    h+=`<div class="guessbox"><b>轮到许银川走了，你来猜！</b><br>先点一个${xuRed()?'红':'黑'}子，再点它要去的位置。${tries?`<br>已经猜错 ${tries} 次，再想想：哪个对方的子没人保护？自己哪里需要加固？`:''}<br><button class="chip" id="bShow">看答案</button></div>`;
+  }
+  $('note').innerHTML=h;
+  const bs=$('bShow'); if(bs) bs.onclick=()=>{revealed=true; step(1);};
+}
+function list(){
+  const g=GAMES[gi]; let h='', last='';
+  for(let i=0;i<g.plies.length;i+=2){
+    const ph=g.phaseOf(i+1); if(ph!==last){h+=`<div class="ph">${ph}</div>`; last=ph;}
+    const b=(j)=>j<g.plies.length?`<button data-k="${j+1}" class="${k===j+1?'cur ':''}${g.key.includes(j+1)?'k':''}">${esc(g.plies[j].n)}</button>`:'<span></span>';
+    h+=`<div class="r"><span>${i/2+1}.</span>${b(i)}${b(i+1)}</div>`;
+  }
+  $('list').innerHTML=h;
+  const c=$('list').querySelector('.cur'); if(c){ const L=$('list'); L.scrollTop=c.offsetTop-L.clientHeight/2; }
+}
+function render(){
+  const g=GAMES[gi];
+  draw(); note(); list();
+  $('slider').max=g.plies.length; $('slider').value=k;
+  $('bPrev').disabled=$('bFirst').disabled=k===0;
+  $('bNext').disabled=$('bLast').disabled=k===g.plies.length||waitingGuess();
+  $('bNext').textContent=k===g.plies.length?'完':'下一步';
+  $('phases').innerHTML=g.phases.map(([a,z,n])=>`<button class="chip" data-a="${a}" aria-pressed="${k>=a&&k<=z}">${n}（第${Math.ceil(a/2)}回合起）</button>`).join('');
+  $('cur').innerHTML=`<b>${esc(g.title)}${g.hand?' · 精讲':''}</b><span>${esc(g.date.slice(0,4))} · ${esc(g.opening.replace(/（.*）/,''))}</span>`;
+  $('bFlip').setAttribute('aria-pressed',flip);
+  $('score').textContent=guess?`猜对 ${store.right} / ${store.total}`:'';
+  store.g=g.id; store.k=store.k||{}; store.k[g.id]=k; save();
+}
+function go(n){ const g=GAMES[gi]; k=Math.max(0,Math.min(g.plies.length,n)); sel=null; tries=0; revealed=false; render(); }
+function step(d){
+  if(d>0&&waitingGuess())return;
+  go(k+d);
+}
+function stopAuto(){ if(timer){clearInterval(timer);timer=null;$('bAuto').textContent='▶▶';} }
+$('bNext').onclick=()=>{stopAuto();step(1)}; $('bPrev').onclick=()=>{stopAuto();go(k-1)};
+$('bFirst').onclick=()=>{stopAuto();go(0)}; $('bLast').onclick=()=>{stopAuto();go(GAMES[gi].plies.length)};
+$('bAuto').onclick=()=>{ if(timer){stopAuto();return;} if(guess){guess=false;$('bGuess').setAttribute('aria-pressed','false');}
+  $('bAuto').textContent='❚❚'; timer=setInterval(()=>{ if(k>=GAMES[gi].plies.length) stopAuto(); else go(k+1); },5000); };
+$('slider').oninput=e=>{stopAuto();go(+e.target.value)};
+$('phases').onclick=e=>{const b=e.target.closest('[data-a]'); if(b){stopAuto();go(+b.dataset.a-1)}};
+function listHTML(){ const grp=[['精讲（每一步人工讲解）',g=>g.hand],['许银川执红获胜',g=>!g.hand&&g.side==='r'],['许银川执黑获胜',g=>!g.hand&&g.side==='b']];
+  return grp.map(([t,f])=>`<h3>${t}</h3><div class="gl">`+GAMES.map((x,i)=>f(x)?`<button data-i="${i}" aria-pressed="${i===gi}"><b>${esc(x.title)}</b><span>${esc(x.date.slice(0,4))} · ${esc(x.opening.replace(/（.*）/,''))} · ${Math.ceil(x.plies.length/2)}回合</span></button>`:'').join('')+'</div>').join(''); }
+function pickGame(i){ stopAuto(); gi=i; flip=GAMES[gi].side==='b'; k=(store.k&&store.k[GAMES[gi].id])||0; $('gamelist').hidden=true; $('bList').setAttribute('aria-expanded','false'); go(k); }
+$('bList').onclick=()=>{ const L=$('gamelist'); L.hidden=!L.hidden; $('bList').setAttribute('aria-expanded',!L.hidden); if(!L.hidden) L.innerHTML=listHTML(); };
+$('gamelist').onclick=e=>{const b=e.target.closest('[data-i]'); if(b){ pickGame(+b.dataset.i); window.scrollTo({top:0}); }};
+$('bFlip').onclick=()=>{ flip=!flip; render(); };
+$('list').onclick=e=>{const b=e.target.closest('[data-k]'); if(b){stopAuto();go(+b.dataset.k)}};
+$('bGuess').onclick=()=>{ stopAuto(); guess=!guess; $('bGuess').setAttribute('aria-pressed',guess); if(guess&&!isXuPly(k)&&k<GAMES[gi].plies.length) k++; go(k); };
+document.addEventListener('keydown',e=>{ if(e.target.matches('input'))return; if(e.key==='ArrowRight'){stopAuto();step(1)} if(e.key==='ArrowLeft'){stopAuto();go(k-1)} });
+svg.addEventListener('click',e=>{
+  if(!waitingGuess())return;
+  const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  let x=Math.round((q.x-50)/100), y=Math.round((q.y-50)/100); if(x<0||x>8||y<0||y>9)return;
+  if(flip){x=8-x;y=9-y;}
+  const g=GAMES[gi], b=g.pos[k], p=b[y][x];
+  if(p!=='.'&&(p===p.toUpperCase())===xuRed()){ sel=[x,y]; draw(); return; }
+  if(!sel)return;
+  const mv=g.plies[k];
+  if(sel[0]===mv.f[0]&&sel[1]===mv.f[1]&&x===mv.t[0]&&y===mv.t[1]){
+    if(!tries)store.right++; store.total++; revealed=true; step(1);
+    $('note').insertAdjacentHTML('afterbegin','<p style="color:#2a7;font-weight:700;margin:0 0 6px">猜对了！你和许银川想的一样。</p>');
+  } else {
+    if(!tries)store.total++; tries++; sel=null; render();
+    $('note').insertAdjacentHTML('afterbegin','<p style="color:var(--red);font-weight:700;margin:0 0 6px">不是这步，再试试，或者点“看答案”。</p>');
+  }
+});
+document.querySelector('nav').onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b)return; stopAuto();
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v); };
+(async()=>{
+  try{
+    const r=await fetch('games.json'); const total=+r.headers.get('content-length')||0;
+    const rd=r.body.getReader(); let got=0, chunks=[];
+    for(;;){ const {done,value}=await rd.read(); if(done)break; chunks.push(value); got+=value.length; $('loadmsg').textContent=`已载入 ${Math.round(got/1024)} KB${total?' / '+Math.round(total/1024)+' KB':''}`; }
+    const buf=new Uint8Array(got); let o=0; for(const c of chunks){buf.set(c,o);o+=c.length;}
+    GAMES=JSON.parse(new TextDecoder().decode(buf));
+  }catch(e){ $('cur').innerHTML='<b>棋谱载入失败，请刷新页面重试。</b>'; return; }
+  prep();
+  gi=Math.max(0, GAMES.findIndex(g=>g.id===store.g)); flip=GAMES[gi].side==='b';
+  k=(store.k&&store.k[GAMES[gi].id])||0; go(k);
+})();
+}
+
+</script>
+</body>
+</html>

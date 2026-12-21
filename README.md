@@ -5,6 +5,7 @@
 | 应用 | 文件夹 | 网址 |
 |---|---|---|
 | 国际象棋老师 · Chess Teacher | `chess/` | https://bigspaceyouqi.github.io/Rob-s-apps/chess/ |
+| 跟许银川学象棋 | `xu-yinchuan/` | https://bigspaceyouqi.github.io/Rob-s-apps/xu-yinchuan/ |
 
 ## 国际象棋老师
 - 15 节互动课程：每种棋子的走法、将军和将死、王车易位、吃过路兵、兵的升变、子力价值、开局原则、和棋
@@ -14,3 +15,11 @@
 - 中文 / English 切换
 
 整个应用就是 `chess/index.html` 一个文件，用浏览器打开即可。
+
+## 跟许银川学象棋
+- 30盘许银川获胜的正式比赛对局（棋谱来自象棋巫师棋谱仓库 xqbase.com，每一步都核对过合法）
+- 每一步讲“为什么这样走、有什么好处”，分开局、中局、残局；其中3盘为逐步人工精讲
+- 猜一猜模式：轮到许银川走时先自己猜；执黑的对局自动翻转棋盘
+- 许银川风格总结（稳、换、磨）和新手术语表
+
+文件：`xu-yinchuan/index.html`（页面）和 `xu-yinchuan/games.json`（棋谱和讲解数据）。
