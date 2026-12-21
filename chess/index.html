@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>国际象棋老师 · Chess Teacher</title>
+<meta name="claude:search" content="国际象棋老师：学下国际象棋并与电脑对弈，老师逐步点评。A chess teacher app: interactive lessons on how each piece moves, castling, en passant and checkmate, then games against the computer where every move is graded with reasons, better moves are shown, and an after-game review summarizes strengths, mistakes and tips. Chinese and English.">
+<meta name="apple-mobile-web-app-title" content="国际象棋">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23312e2a'/%3E%3Ctext x='50' y='76' font-size='72' text-anchor='middle' fill='%23f3e7cf'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe7,#17150f);--ink:light-dark(#1f1b16,#f1ece2);--mut:light-dark(#6b6257,#b3a898);--card:light-dark(#fffdf8,#221f18);--line:light-dark(#ddd4c4,#3a342a);--acc:#2f6b4f;--blue:#1d4ed8;--ora:#d9580b;--red:#b42318;--lt:#efd9b4;--dk:#b07f55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;overflow-x:clip}
+header{max-width:1200px;margin:0 auto;padding:16px 16px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+h1{font:800 clamp(26px,5vw,38px)/1.1 Georgia,"Songti SC",serif;margin:0;flex:1 1 auto}
+h1 small{display:block;font:500 15px system-ui,sans-serif;color:var(--mut);margin-top:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:1200px;margin:0 auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#status,#lstatus{font-weight:700;margin:0 0 8px;min-height:1.6em}
+.busy::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.board{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px #0003;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sqs{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer}
+.sqs{background:repeating-conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%) 0 0/25% 25%}
+.sq.last{background:#f5d03f70}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--blue)}
+.sq.chk{background:radial-gradient(circle,#ff4d4d 0%,#ff4d4d00 72%)}
+.sq.star::after{content:"★";position:absolute;font-size:min(5vw,26px);color:#d97706;opacity:.8}
+.sq .co{position:absolute;font:700 clamp(8px,1.8vw,12px)/1 system-ui,sans-serif;opacity:.75;pointer-events:none}
+.sq .co.f{right:3px;bottom:2px}.sq .co.r{left:3px;top:3px}
+.sq.l .co{color:var(--dk)}.sq.d .co{color:var(--lt)}
+.pc{font-size:min(10.5vw,60px);line-height:1;pointer-events:none;font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols2","DejaVu Sans",serif;transform:translateY(-3%)}
+.pc.w{color:#fffdf7;text-shadow:0 0 1px #000,0 0 1px #000,0 0 1px #000,0 1px 2px #0008;-webkit-text-stroke:1px #222}
+.pc.b{color:#1a1714;text-shadow:0 1px 1px #fff6}
+.dot{position:absolute;width:30%;height:30%;border-radius:50%;background:#1d4ed8b0;pointer-events:none}
+.ring{position:absolute;inset:4%;border-radius:50%;border:5px solid #1d4ed8b0;pointer-events:none}
+.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.promo{position:absolute;inset:0;background:#000a;display:grid;place-items:center;z-index:5}
+.promo div{background:var(--card);padding:14px;border-radius:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.promo .opts{flex-direction:row;padding:0}
+.promo button{font-size:40px;width:64px;height:64px;padding:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button,select{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+label.tg{display:flex;gap:8px;align-items:center;font-weight:600;min-height:44px}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+aside h2,.lt h2{font:700 20px/1.2 system-ui,sans-serif;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--mut);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card.g-best,.card.g-good{border-left-color:var(--blue)}.card.g-inacc{border-left-color:#c08a00}.card.g-mist{border-left-color:var(--ora)}.card.g-blun{border-left-color:var(--red)}.card.g-cpu{border-left-color:#1a1714}.card.g-end{border-left-color:var(--acc);background:light-dark(#eef7f1,#16241c)}.card.g-sum{border-left-color:var(--acc)}
+.gh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.gh b{font-size:19px}.gh span{color:var(--mut)}
+.mv{font-weight:700;font-family:ui-monospace,Menlo,monospace}
+.card h4{margin:12px 0 4px;font-size:15px}
+.card ul{margin:4px 0;padding-left:0;list-style:none}
+.card li{padding:2px 0 2px 22px;position:relative}
+.card li::before{position:absolute;left:0;font-weight:700}
+li.good::before{content:"✓";color:var(--blue)}li.bad::before{content:"✗";color:var(--red)}li.info::before{content:"•";color:var(--mut)}
+.alt{border-top:1px dashed var(--line);margin-top:8px;padding-top:6px}
+.d{color:var(--mut);font-size:14px;margin-left:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sc{font-size:14px;color:var(--mut);margin:6px 0 0}
+.card p.lb{margin:8px 0 0;font-weight:600;font-size:15px}
+.tally{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tally span{border-radius:999px;padding:2px 10px;font-size:14px;font-weight:600;border:1px solid var(--line)}
+.t-best,.t-good{color:var(--blue)}.t-inacc{color:#a37400}.t-mist{color:var(--ora)}.t-blun{color:var(--red)}
+#moves{margin:0;padding-left:30px;columns:2 180px;font-size:15px}
+#moves li{break-inside:avoid}
+.llist{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.llist button{min-height:38px;padding:0 12px;font-size:14px}
+.llist button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.llist button.done::after{content:" ✓";color:#16a34a}.llist button.on.done::after{color:#bbf7d0}
+.lt .card{border-left-color:var(--acc)}
+.lt p.task{background:light-dark(#fff4df,#2c2212);border-radius:8px;padding:8px 10px;font-weight:600}
+.lt ul,.lt ol{padding-left:22px}
+.ok{color:#15803d}
+.hide{display:none!important}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+</style></head><body>
+<header>
+  <h1><span data-i="title"></span><small data-i="sub"></small></h1>
+  <div class="tabs">
+    <button id="tLearn" aria-pressed="false" data-i="learn"></button>
+    <button id="tPlay" aria-pressed="true" data-i="play"></button>
+    <button id="lang" aria-label="Language">EN</button>
+  </div>
+</header>
+
+<main id="playView">
+<section>
+  <div id="status"></div>
+  <div class="board" id="pb"></div>
+  <div class="bar">
+    <button id="newg" class="pri" data-i="newg"></button>
+    <button id="undo" data-i="undo"></button>
+    <button id="hint" data-i="hint"></button>
+    <button id="rev" data-i="rev"></button>
+  </div>
+  <div class="bar">
+    <select id="lvl" aria-label="Level"><option value="1"></option><option value="2" selected></option><option value="3"></option></select>
+    <label class="tg"><input type="checkbox" id="teach" checked> <span data-i="teach"></span></label>
+  </div>
+</section>
+<aside>
+  <h2 data-i="cards"></h2>
+  <div id="cards"></div>
+  <h2 style="margin-top:20px" data-i="moves"></h2>
+  <ol id="moves"></ol>
+  <p class="note" data-i="note"></p>
+</aside>
+</main>
+
+<main id="learnView" class="hide">
+<section>
+  <div id="lstatus"></div>
+  <div class="board" id="lb"></div>
+  <div class="bar"><button id="lreset" data-i="lreset"></button><button id="lprev" data-i="lprev"></button><button id="lnext" class="pri" data-i="lnext"></button></div>
+</section>
+<aside class="lt">
+  <h2 data-i="lessons"></h2>
+  <div class="llist" id="llist"></div>
+  <div class="card" id="ltext"></div>
+</aside>
+</main>
+
+<script>
+// ===== Chess rules + search. White = +1 (bottom), Black = -1. Square index = row*8+col, row 0 = rank 8. =====
+const PW=1,NN=2,BB=3,RR=4,QQ=5,KK=6,INF=1e9,MATE=100000;
+const VAL=[0,100,320,330,500,900,0];
+const ND=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KD=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const BD=[[-1,-1],[-1,1],[1,-1],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]];
+const FILES='abcdefgh';
+const sqName=i=>FILES[i%8]+(8-(i>>3));
+const mv=(f,t,pr=0,fl=0)=>f|t<<6|pr<<12|fl<<15;
+const mF=m=>m&63,mT=m=>m>>6&63,mP=m=>m>>12&7,mFl=m=>m>>15&3; // flags: 1 en passant, 2 castle, 3 double push
+
+function fromFEN(fen){
+  const [pos,side,cas,ep,hm,fm]=fen.trim().split(/\s+/),b=new Array(64).fill(0);
+  let i=0;for(const ch of pos){if(ch==='/')continue;if(/\d/.test(ch)){i+=+ch;continue}
+    const t=' pnbrqk'.indexOf(ch.toLowerCase());b[i++]=ch===ch.toUpperCase()?t:-t}
+  let cr=0;if(cas&&cas!=='-'){if(cas.includes('K'))cr|=1;if(cas.includes('Q'))cr|=2;if(cas.includes('k'))cr|=4;if(cas.includes('q'))cr|=8}
+  let e=-1;if(ep&&ep!=='-')e=(8-+ep[1])*8+FILES.indexOf(ep[0]);
+  return{b,s:side==='b'?-1:1,cr,ep:e,hm:+hm||0,fm:+fm||1};
+}
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const clone=st=>({b:st.b.slice(),s:st.s,cr:st.cr,ep:st.ep,hm:st.hm,fm:st.fm});
+const posKey=st=>st.b.join(',')+st.s+':'+st.cr+':'+st.ep;
+
+function kingSq(b,s){for(let i=0;i<64;i++)if(b[i]===s*KK)return i;return -1}
+function attacked(b,sq,by){
+  const r=sq>>3,c=sq&7;
+  const pr=r+(by>0?1:-1); // attacking pawn sits one row "behind" from its own perspective
+  for(const dc of[-1,1]){const cc=c+dc;if(pr>=0&&pr<8&&cc>=0&&cc<8&&b[pr*8+cc]===by*PW)return true}
+  for(const[dr,dc]of ND){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===by*NN)return true}
+  for(const[dr,dc]of KD){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===by*KK)return true}
+  for(const[dr,dc]of BD){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const p=b[rr*8+cc];if(p){if(p===by*BB||p===by*QQ)return true;break}rr+=dr;cc+=dc}}
+  for(const[dr,dc]of RD){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const p=b[rr*8+cc];if(p){if(p===by*RR||p===by*QQ)return true;break}rr+=dr;cc+=dc}}
+  return false;
+}
+// all squares of side `by` that attack sq
+function attackers(b,sq,by){
+  const out=[],r=sq>>3,c=sq&7,pr=r+(by>0?1:-1);
+  for(const dc of[-1,1]){const cc=c+dc;if(pr>=0&&pr<8&&cc>=0&&cc<8&&b[pr*8+cc]===by*PW)out.push(pr*8+cc)}
+  for(const[dr,dc]of ND){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===by*NN)out.push(rr*8+cc)}
+  for(const[dr,dc]of KD){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]===by*KK)out.push(rr*8+cc)}
+  for(const[dr,dc]of BD){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const p=b[rr*8+cc];if(p){if(p===by*BB||p===by*QQ)out.push(rr*8+cc);break}rr+=dr;cc+=dc}}
+  for(const[dr,dc]of RD){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const p=b[rr*8+cc];if(p){if(p===by*RR||p===by*QQ)out.push(rr*8+cc);break}rr+=dr;cc+=dc}}
+  return out;
+}
+const inCheck=(st,s)=>{const k=kingSq(st.b,s);return k<0||attacked(st.b,k,-s)};
+
+function gen(st,caps){
+  const b=st.b,s=st.s,out=[];
+  for(let f=0;f<64;f++){const p=b[f];if(!p||(p>0)!==(s>0))continue;const t=p*s,r=f>>3,c=f&7;
+    if(t===PW){const dr=-s,r1=r+dr,last=s>0?0:7,startR=s>0?6:1;
+      if(r1>=0&&r1<8){
+        const push=(to,fl)=>{if(r1===last)for(const pr of[QQ,RR,BB,NN])out.push(mv(f,to,pr,fl));else out.push(mv(f,to,0,fl))};
+        if(!b[r1*8+c]&&(!caps||r1===last)){push(r1*8+c,0);if(r===startR&&!b[(r1+dr)*8+c]&&!caps)out.push(mv(f,(r1+dr)*8+c,0,3))}
+        for(const dc of[-1,1]){const cc=c+dc;if(cc<0||cc>7)continue;const to=r1*8+cc;
+          if(b[to]&&(b[to]>0)!==(s>0))push(to,0);else if(to===st.ep)out.push(mv(f,to,0,1))}
+      }continue}
+    if(t===NN||t===KK){for(const[dr,dc]of t===NN?ND:KD){const rr=r+dr,cc=c+dc;if(rr<0||rr>7||cc<0||cc>7)continue;const q=b[rr*8+cc];
+      if(q&&(q>0)===(s>0))continue;if(caps&&!q)continue;out.push(mv(f,rr*8+cc))}
+      if(t===KK&&!caps){
+        if(s>0&&f===60){if(st.cr&1&&!b[61]&&!b[62]&&b[63]===RR&&!attacked(b,60,-1)&&!attacked(b,61,-1)&&!attacked(b,62,-1))out.push(mv(60,62,0,2));
+          if(st.cr&2&&!b[59]&&!b[58]&&!b[57]&&b[56]===RR&&!attacked(b,60,-1)&&!attacked(b,59,-1)&&!attacked(b,58,-1))out.push(mv(60,58,0,2))}
+        if(s<0&&f===4){if(st.cr&4&&!b[5]&&!b[6]&&b[7]===-RR&&!attacked(b,4,1)&&!attacked(b,5,1)&&!attacked(b,6,1))out.push(mv(4,6,0,2));
+          if(st.cr&8&&!b[3]&&!b[2]&&!b[1]&&b[0]===-RR&&!attacked(b,4,1)&&!attacked(b,3,1)&&!attacked(b,2,1))out.push(mv(4,2,0,2))}
+      }continue}
+    const dirs=t===BB?BD:t===RR?RD:KD;
+    for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;while(rr>=0&&rr<8&&cc>=0&&cc<8){const q=b[rr*8+cc];
+      if(q){if((q>0)!==(s>0))out.push(mv(f,rr*8+cc));break}if(!caps)out.push(mv(f,rr*8+cc));rr+=dr;cc+=dc}}
+  }
+  return out;
+}
+function make(st,m){
+  const b=st.b,f=mF(m),t=mT(m),fl=mFl(m),p=b[f],s=st.s;
+  const u={m,cap:b[t],cr:st.cr,ep:st.ep,hm:st.hm};
+  b[t]=p;b[f]=0;
+  if(fl===1){const cs=t+(s>0?8:-8);u.cap=b[cs];b[cs]=0}
+  if(fl===2){if(t===62){b[61]=b[63];b[63]=0}else if(t===58){b[59]=b[56];b[56]=0}else if(t===6){b[5]=b[7];b[7]=0}else if(t===2){b[3]=b[0];b[0]=0}}
+  if(mP(m))b[t]=s*mP(m);
+  if(p===KK)st.cr&=~3;if(p===-KK)st.cr&=~12;
+  for(const q of[f,t]){if(q===63)st.cr&=~1;if(q===56)st.cr&=~2;if(q===7)st.cr&=~4;if(q===0)st.cr&=~8}
+  st.ep=fl===3?(f+t)>>1:-1;
+  st.hm=(Math.abs(p)===PW||u.cap)?0:st.hm+1;
+  if(s<0)st.fm++;
+  st.s=-s;return u;
+}
+function unmake(st,u){
+  const b=st.b,m=u.m,f=mF(m),t=mT(m),fl=mFl(m);st.s=-st.s;const s=st.s;
+  b[f]=mP(m)?s*PW:b[t];b[t]=0;
+  if(fl===1)b[t+(s>0?8:-8)]=u.cap;else b[t]=u.cap;
+  if(fl===2){if(t===62){b[63]=b[61];b[61]=0}else if(t===58){b[56]=b[59];b[59]=0}else if(t===6){b[7]=b[5];b[5]=0}else if(t===2){b[0]=b[3];b[3]=0}}
+  st.cr=u.cr;st.ep=u.ep;st.hm=u.hm;if(s<0)st.fm--;
+}
+function legal(st){const s=st.s;return gen(st,false).filter(m=>{const u=make(st,m),ok=!inCheck(st,s);unmake(st,u);return ok})}
+function perft(st,d){if(!d)return 1;let n=0;for(const m of gen(st,false)){const u=make(st,m);if(!inCheck(st,-st.s))n+=perft(st,d-1);unmake(st,u)}return n}
+
+// --- evaluation (piece-square tables from White's view, row 0 = rank 8) ---
+const PST={
+ 1:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+ 2:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+ 3:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+ 4:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+ 5:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+ 6:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20],
+ 7:[-50,-40,-30,-20,-20,-30,-40,-50,-30,-20,-10,0,0,-10,-20,-30,-30,-10,20,30,30,20,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,20,30,30,20,-10,-30,-30,-30,0,0,0,0,-30,-30,-50,-30,-30,-30,-30,-30,-30,-50]};
+// precomputed tables: TM[p+6][sq] (middlegame) and TE[p+6][sq] (endgame), signed for White's view
+const TM=[],TE=[];
+for(let p=-6;p<=6;p++){const m=new Int32Array(64),e=new Int32Array(64);
+  if(p)for(let i=0;i<64;i++){const t=Math.abs(p),sd=p>0?1:-1,idx=sd>0?i:(7-(i>>3))*8+(i&7);
+    m[i]=sd*(VAL[t]+PST[t][idx]);
+    let v=VAL[t]+(t===KK?PST[7][idx]:PST[t][idx]);if(t===PW)v+=(6-(idx>>3))*8;e[i]=sd*v}
+  TM.push(m);TE.push(e)}
+const MATV=[0,0,320,330,500,900,0];
+function evalB(b){
+  let mg=0,eg=0,mat=0,bw=0,bb=0;
+  for(let i=0;i<64;i++){const p=b[i];if(!p)continue;mg+=TM[p+6][i];eg+=TE[p+6][i];mat+=MATV[p<0?-p:p];if(p===3)bw++;else if(p===-3)bb++}
+  let sum=mat<=2600?eg:mg;
+  if(bw>=2)sum+=30;if(bb>=2)sum-=30;
+  return sum;
+}
+function order(st,ms){const b=st.b;return ms.map(m=>{const c=b[mT(m)];let k=c?VAL[Math.abs(c)]*10-VAL[Math.abs(b[mF(m)])]+10000:0;if(mP(m)===QQ)k+=9000;return[m,k]}).sort((x,y)=>y[1]-x[1]).map(x=>x[0])}
+let NODES=0;
+function qs(st,al,be,d){
+  NODES++;const sp=st.s*evalB(st.b);if(sp>=be)return sp;if(sp>al)al=sp;if(d>6)return al;
+  for(const m of order(st,gen(st,true))){const u=make(st,m);if(inCheck(st,-st.s)){unmake(st,u);continue}
+    const v=-qs(st,-be,-al,d+1);unmake(st,u);if(v>=be)return v;if(v>al)al=v}
+  return al;
+}
+function negamax(st,d,al,be,ply){
+  if(ply>0&&st.hm>=100)return 0;
+  const chk=inCheck(st,st.s);if(chk)d++; // check extension
+  if(d<=0)return qs(st,al,be,0);
+  NODES++;let best=-INF,any=false;
+  for(const m of order(st,gen(st,false))){const u=make(st,m);if(inCheck(st,-st.s)){unmake(st,u);continue}
+    any=true;const v=-negamax(st,d-1,-be,-al,ply+1);unmake(st,u);
+    if(v>best)best=v;if(v>al)al=v;if(al>=be)break}
+  if(!any)return chk?-MATE+ply:0; // checkmate or stalemate
+  return best;
+}
+// exact score of every legal move (from mover's view), best first
+// scores more than 6 pawns below the best are clamped (only bounds), which is all grading needs
+function analyze(st0,depth){const st=clone(st0),bm=bestMove(st0,depth+1);if(!bm)return[];const lo=bm.v-601;
+  return order(st,legal(st)).map(m=>{if(m===bm.m)return{m,v:bm.v};const u=make(st,m);const v=-negamax(st,depth,-(bm.v+1),-lo,1);unmake(st,u);return{m,v:Math.min(v,bm.v)}}).sort((a,b)=>b.v-a.v)}
+function bestMove(st0,depth){const st=clone(st0);let al=-INF,best=null;
+  for(const m of order(st,legal(st))){const u=make(st,m);const v=-negamax(st,depth-1,-INF,-al,1);unmake(st,u);if(v>al||!best){al=v;best={m,v}}}
+  return best}
+
+// --- notation (SAN) ---
+const LET=['','','N','B','R','Q','K'];
+function san(st0,m){
+  const st=clone(st0),b=st.b,f=mF(m),t=mT(m),p=Math.abs(b[f]),fl=mFl(m);let s;
+  if(fl===2)s=(t&7)===6?'O-O':'O-O-O';
+  else{const cap=b[t]||fl===1;
+    if(p===PW)s=(cap?FILES[f&7]+'x':'')+sqName(t)+(mP(m)?'='+LET[mP(m)]:'');
+    else{const same=legal(st).filter(x=>x!==m&&mT(x)===t&&b[mF(x)]===b[f]);let dis='';
+      if(same.length){if(!same.some(x=>(mF(x)&7)===(f&7)))dis=FILES[f&7];else if(!same.some(x=>(mF(x)>>3)===(f>>3)))dis=String(8-(f>>3));else dis=sqName(f)}
+      s=LET[p]+dis+(cap?'x':'')+sqName(t)}}
+  make(st,m);if(inCheck(st,st.s))s+=legal(st).length?'+':'#';
+  return s;
+}
+// game status for side to move: 'mate','stalemate','fifty','material', or ''
+function gameStatus(st,reps){
+  const n=legal(st).length;if(!n)return inCheck(st,st.s)?'mate':'stalemate';
+  if(st.hm>=100)return 'fifty';if(reps>=3)return 'repeat';
+  const pcs=st.b.filter(p=>p&&Math.abs(p)!==KK);
+  if(!pcs.length||(pcs.length===1&&(Math.abs(pcs[0])===NN||Math.abs(pcs[0])===BB)))return 'material';
+  return '';
+}
+
+// ===== Teacher: plain-language reasons for a move, grading, after-game tips =====
+let LANG='zh';
+const tr=(zh,en)=>LANG==='en'?en:zh;
+const PNZ=['','兵','马','象','车','后','王'],PNE=['','pawn','knight','bishop','rook','queen','king'];
+const PTS=[0,1,3,3,5,9,0];
+const AV=t=>t===KK?5000:VAL[t];
+// side's pieces that can be won: attacked and undefended, or attacked by something cheaper
+function hanging(b,s){const out=[];
+  for(let i=0;i<64;i++){const p=b[i];if(!p||(p>0)!==(s>0)||p*s===KK)continue;
+    const a=attackers(b,i,-s);if(!a.length)continue;
+    a.sort((x,y)=>AV(Math.abs(b[x]))-AV(Math.abs(b[y])));
+    const low=Math.abs(b[a[0]]),d=attackers(b,i,s);
+    if(low===KK&&d.length)continue;
+    if(!d.length||AV(low)<VAL[p*s])out.push({sq:i,a:a[0]})}
+  return out}
+// "your knight" / "你的马" from the point of view of the user (always White)
+const who=(side,t)=>side>0?tr('你的'+PNZ[t],'your '+PNE[t]):tr('黑方的'+PNZ[t],"Black's "+PNE[t]);
+function explain(st0,m){
+  const st=clone(st0),b=st.b,s=st.s,f=mF(m),t=mT(m),fl=mFl(m),p=b[f],pt=Math.abs(p);
+  const cap=fl===1?PW:Math.abs(b[t]),out=[],add=(k,x)=>out.push({k,x});
+  const wasCheck=inCheck(st,s),hb=hanging(b,s),eb=hanging(b,-s),early=st0.fm<=10,home=s>0?7:0;
+  const P=(side,sq)=>who(side,Math.abs(b[sq]));
+  make(st,m);
+  const oppCheck=inCheck(st,-s),nL=legal(st).length,ha=hanging(b,s),ea=hanging(b,-s);
+  if(wasCheck)add('good',tr('解除了将军。','Gets out of check.'));
+  if(cap&&fl!==1)add('good',tr(`吃掉${who(-s,cap)}（价值 ${PTS[cap]}）。`,`Captures ${who(-s,cap)} (worth ${PTS[cap]}).`));
+  if(fl===1)add('good',tr('吃过路兵：对方的兵刚走了两格、从旁边经过，可以当作它只走了一格那样吃掉。','En passant: the enemy pawn just jumped two squares past yours, so you can capture it as if it had moved only one.'));
+  if(mP(m))add('good',tr(`兵走到底线，升变成${PNZ[mP(m)]}！`,`The pawn reaches the last rank and becomes a ${PNE[mP(m)]}!`));
+  if(!nL&&oppCheck)add('good',tr('将死！对局结束。','Checkmate! The game is over.'));
+  else if(oppCheck)add('good',tr('将军！对方必须先应将。','Check! The opponent must deal with the attack on the king first.'));
+  else if(!nL)add('bad',tr('逼和：对方没有被将军，但已经无路可走，这盘棋算和棋。领先时一定要避免！','Stalemate: the opponent is not in check but has no legal move, so the game is a draw. Avoid this when you are ahead!'));
+  if(fl===2)add('good',tr('王车易位：王躲到兵后面的安全角落，车也出来参加战斗。','Castling: the king hides safely behind its pawns, and the rook comes into play.'));
+  const me=ha.find(x=>x.sq===t);
+  if(me){const free=!attackers(b,t,s).length;
+    add('bad',tr(`走完后这个${PNZ[Math.abs(b[t])]}会被${P(-s,me.a)}吃掉${free?'，而且没有子保护它，等于白送':'，会亏子'}。`,
+      `After this move the ${PNE[Math.abs(b[t])]} can be taken by ${P(-s,me.a)}${free?' for free — nothing protects it':', and you lose material'}.`))}
+  for(const x of ha)if(x.sq!==t&&!hb.some(y=>y.sq===x.sq))add('bad',tr(`让${P(s,x.sq)}失去保护，${P(-s,x.a)}可以吃掉它。`,`Leaves ${P(s,x.sq)} unprotected — ${P(-s,x.a)} can take it.`));
+  for(const y of hb){
+    if(y.sq===f){if(!me)add('good',tr(`把${who(s,pt)}从危险中撤出。`,`Moves ${who(s,pt)} out of danger.`))}
+    else if(b[y.sq]===st0.b[y.sq]&&!ha.some(x=>x.sq===y.sq))add('good',tr(`保护了${P(s,y.sq)}，它原本正被攻击。`,`Protects ${P(s,y.sq)}, which was under attack.`))}
+  for(const x of ea)if(!eb.some(y=>y.sq===x.sq))add('good',tr(`攻击${P(-s,x.sq)}。`,`Attacks ${P(-s,x.sq)}.`));
+  // fork: the moved piece hits two worthwhile targets at once
+  if(!me){const tg=[];for(let i=0;i<64;i++){const q=b[i];if(!q||(q>0)===(s>0))continue;
+      if(!attackers(b,i,s).includes(t))continue;const qt=Math.abs(q);
+      if(qt===KK||VAL[qt]>VAL[pt]||!attackers(b,i,-s).length)if(qt!==PW||!attackers(b,i,-s).length)tg.push(i)}
+    if(tg.length>=2)add('good',tr('双重攻击（捉双）：一步棋同时攻击两个目标，对方只能救一个。','Fork: one move attacks two targets at once — the opponent can only save one.'))}
+  if(early){
+    if((pt===NN||pt===BB)&&(f>>3)===home)add('good',tr('出子：把小子从底线走出来参加战斗——开局最重要的事之一。','Develops a piece: gets it off the back rank and into the game — one of the main goals of the opening.'));
+    if(pt===PW&&[27,28,35,36].includes(t))add('good',tr('占领中心：中心的兵给你的子让出空间，并控制关键的格子。','Takes the center: pawns in the middle give your pieces room and control key squares.'));
+    if(pt===QQ&&st0.fm<=6&&!cap)add('info',tr('过早出后：后会被对方的马、象追着打，浪费步数。通常先出马和象。','Bringing the queen out early: it can be chased by enemy knights and bishops, wasting moves. Usually develop knights and bishops first.'));
+    if(pt===PW&&(f&7)===5&&!cap)add('info',tr('过早挺f兵会削弱王前面的保护。','Moving the f-pawn early weakens the shelter in front of your king.'));
+    if(pt===PW&&((f&7)===0||(f&7)===7)&&!cap)add('info',tr('开局走边兵比较慢，对中心没有帮助。','Edge-pawn moves are slow in the opening and do not help the center.'));
+  }
+  if(pt===NN&&((t&7)===0||(t&7)===7))add('info',tr('马在边上能控制的格子很少（“马在边上，威力减半”）。','A knight on the edge controls few squares ("a knight on the rim is dim").'));
+  if(pt===KK&&fl!==2&&!wasCheck&&(st0.cr&(s>0?3:12))&&st0.fm<=25)add('bad',tr('没有必要地走王：会失去王车易位的权利，王留在中间不安全。','Moving the king for no reason gives up castling and leaves the king stuck in the middle.'));
+  if(pt===RR&&(t&7)!==(f&7)){let own=0;for(let r=0;r<8;r++)if(b[r*8+(t&7)]===s*PW)own++;if(!own)add('good',tr('车占领了开放线，能沿着这条线发挥威力。','Puts the rook on an open file, where it has room to work.'))}
+  if(!out.length)add('info',tr('一步平稳的调整，没有直接的战术。','A quiet move with no direct tactic.'));
+  return out;
+}
+function grade(loss,isBest){
+  if(isBest||loss<=10)return['g-best',tr('最佳','Best'),tr('和老师想的一样，就是这步！','Exactly what the teacher would play!')];
+  if(loss<=50)return['g-good',tr('好棋','Good'),tr('稳健的选择。','A solid choice.')];
+  if(loss<=150)return['g-inacc',tr('欠佳','Inaccuracy'),tr('可以走，但还有更好的着法。','Playable, but there was something better.')];
+  if(loss<=400)return['g-mist',tr('失误','Mistake'),tr('这步棋让你的局面吃了不小的亏。','This move costs you a real part of your position.')];
+  return['g-blun',tr('大错','Blunder'),tr('这步棋损失很大——悔棋再想想吧。','This move loses a lot — take it back and think again.')];
+}
+function moveInfo(st,m,list,ply){const mine=list.find(x=>x.m===m),best=list[0];
+  return{ply,st:clone(st),m,best:best.m,bestV:best.v,v:mine.v,loss:Math.max(0,best.v-mine.v),isBest:m===best.m}}
+function summaryTips(items,hist){
+  const c={hang:0,unprot:0,missCap:0,missMate:0,queen:0,king:0,rim:0},t=[];
+  for(const r of items){
+    const ex=explain(r.st,r.m);
+    if(r.loss>50){
+      if(ex.some(x=>x.k==='bad'&&(x.x.includes('走完后')||x.x.startsWith('After this move'))))c.hang++;
+      if(ex.some(x=>x.k==='bad'&&(x.x.includes('失去保护')||x.x.includes('unprotected'))))c.unprot++;
+      if(r.st.b[mT(r.best)]<0&&!r.st.b[mT(r.m)])c.missCap++;
+      if(r.bestV>MATE-500&&r.v<=MATE-500)c.missMate++;
+    }
+    if(ex.some(x=>x.x.includes('过早出后')||x.x.startsWith('Bringing the queen')))c.queen++;
+    if(ex.some(x=>x.x.includes('没有必要地走王')||x.x.startsWith('Moving the king')))c.king++;
+    if(ex.some(x=>x.x.includes('马在边上')||x.x.startsWith('A knight on the edge')))c.rim++;
+  }
+  if(c.missMate)t.push({k:'bad',x:tr(`错过了 ${c.missMate} 次将死的机会。每步先看看：有没有将军的着法？算一算能不能将死。`,`You missed checkmate ${c.missMate} time(s). Every move, look at your checks first — can one of them be mate?`)});
+  if(c.hang)t.push({k:'bad',x:tr(`有 ${c.hang} 次把子走到了会被吃掉的格子。走之前先问自己：走过去以后，对方哪个子能吃它？有没有子保护它？`,`${c.hang} time(s) you moved a piece to a square where it could be taken. Before moving, ask: what can capture it there, and is it protected?`)});
+  if(c.unprot)t.push({k:'bad',x:tr(`有 ${c.unprot} 次一挪开某个子，就让别的子失去了保护。动一个子之前，先看看它原本在保护谁。`,`${c.unprot} time(s) moving a piece left another one unprotected. Before moving a piece, check what it was guarding.`)});
+  if(c.missCap)t.push({k:'bad',x:tr(`有 ${c.missCap} 次漏掉了可以吃的子。每步先扫一眼：对方有没有没保护的子可以白吃？`,`${c.missCap} time(s) you missed a capture. Every move, scan for enemy pieces that are unprotected.`)});
+  if(c.queen)t.push({k:'info',x:tr('开局过早出后。先出马和象，再出后。','You brought the queen out early. Develop knights and bishops first, then the queen.')});
+  if(c.king)t.push({k:'info',x:tr(`没有必要地走了 ${c.king} 次王。开局最好尽早王车易位，把王藏起来。`,`You moved the king ${c.king} time(s) without need. Castle early to keep the king safe.`)});
+  if(c.rim>1)t.push({k:'info',x:tr('马多次走到边上。马在中间控制的格子多得多。','Your knights went to the edge several times. Knights are much stronger in the center.')});
+  const mine=hist.filter((h,i)=>i%2===0);
+  if(mine.length>=12&&!mine.some(h=>mFl(h.m)===2))t.push({k:'info',x:tr('这局你一直没有王车易位。通常前十步内就应该易位，让王更安全。','You never castled this game. Castling within the first ten moves keeps your king much safer.')});
+  if(items.length>=10){const s10=items[Math.min(10,items.length-1)].st.b,home=[57,58,61,62].filter(i=>s10[i]===NN||s10[i]===BB).length;
+    if(home>=2)t.push({k:'info',x:tr(`走了十步后还有 ${home} 个马/象没出动。开局要尽快把小子都出动。`,`After ten moves, ${home} of your knights/bishops had still not moved. Get all your minor pieces out quickly.`)})}
+  if(!t.length)t.push({k:'good',x:tr('没有发现反复出现的问题，保持这个节奏！可以试试更高的难度。','No repeated problems found — keep it up! Try a harder level.')});
+  return t;
+}
+
+// ===== Lessons: each has a position and (optionally) a goal the learner must reach =====
+const LESSONS=[
+ {t:['棋盘和目标','The board and the goal'],fen:START,
+  zh:'<p>国际象棋在 8×8 的棋盘上下，白方在下，黑方在上，<b>白方先走</b>，双方轮流各走一步。</p><p>横排叫“横线”，用数字 1–8 表示；竖排叫“直线”，用字母 a–h 表示。每个格子都有名字，比如白王开始在 <b>e1</b>。</p><p>每方有 16 个子：8 个兵、2 个马、2 个象、2 个车、1 个后、1 个王。</p><p><b>目标：将死对方的王</b>——让王被攻击而且无路可逃。</p><p class="sc">小窍门：右下角（h1）一定是白格（“白格在右”）。</p>',
+  en:'<p>Chess is played on an 8×8 board. White is at the bottom, Black at the top. <b>White moves first</b>, then the players take turns.</p><p>Rows are called <b>ranks</b> (1–8) and columns are called <b>files</b> (a–h). Every square has a name — the white king starts on <b>e1</b>.</p><p>Each side has 16 pieces: 8 pawns, 2 knights, 2 bishops, 2 rooks, 1 queen and 1 king.</p><p><b>The goal: checkmate the enemy king</b> — attack it so that it cannot escape.</p><p class="sc">Tip: the bottom-right square (h1) is always light ("light on the right").</p>'},
+ {t:['兵','The pawn'],fen:'8/8/8/3p4/8/8/4P3/8 w - - 0 1',goal:'captureAll',
+  zh:'<p>兵只能<b>向前</b>走一格。<b>第一次</b>走的时候可以走一格或两格。</p><p>兵<b>斜着吃子</b>：吃斜前方一格的敌子。兵不能后退，正前方被挡住时也走不了。</p><p class="task">练习：用你的兵吃掉黑兵。（提示：先走两格。）</p>',
+  en:'<p>A pawn moves <b>straight forward</b> one square. On its <b>first move</b> it may move one or two squares.</p><p>A pawn <b>captures diagonally</b>: one square forward to the left or right. It can never move backward, and it is stuck if something is directly in front of it.</p><p class="task">Practice: capture the black pawn with your pawn. (Hint: start with a two-square move.)</p>'},
+ {t:['马','The knight'],fen:'8/8/4p3/6p1/3N4/5p2/8/8 w - - 0 1',goal:'captureAll',
+  zh:'<p>马走“L”形：先直走两格，再横走一格（或者先横两格再直一格）。</p><p>马是唯一<b>可以跳过别的子</b>的棋子。马每走一步，所在格子的颜色都会变。</p><p class="task">练习：用马吃掉所有黑兵。</p>',
+  en:'<p>The knight moves in an "L": two squares in one direction, then one square to the side.</p><p>It is the only piece that can <b>jump over other pieces</b>. Each knight move lands on a square of the other color.</p><p class="task">Practice: capture all the black pawns with your knight.</p>'},
+ {t:['象','The bishop'],fen:'8/8/3p4/8/5p2/8/7p/2B5 w - - 0 1',goal:'captureAll',
+  zh:'<p>象<b>斜着走</b>，格数不限，但不能跳过别的子。</p><p>象永远留在同一种颜色的格子上，所以每方有一个“白格象”和一个“黑格象”。</p><p class="task">练习：用象吃掉所有黑兵。</p>',
+  en:'<p>The bishop moves <b>diagonally</b>, any number of squares, but cannot jump over pieces.</p><p>A bishop always stays on the same color, so each side has a "light-squared" and a "dark-squared" bishop.</p><p class="task">Practice: capture all the black pawns with your bishop.</p>'},
+ {t:['车','The rook'],fen:'8/p5p1/8/8/8/8/6p1/R7 w - - 0 1',goal:'captureAll',
+  zh:'<p>车<b>横着或竖着走</b>，格数不限，不能跳过别的子。车很强，价值 5 个兵。</p><p class="task">练习：用车吃掉所有黑兵。</p>',
+  en:'<p>The rook moves <b>along ranks and files</b> (straight lines), any number of squares, without jumping. It is worth about 5 pawns.</p><p class="task">Practice: capture all the black pawns with your rook.</p>'},
+ {t:['后','The queen'],fen:'8/3p4/8/8/8/1p5p/8/3Q4 w - - 0 1',goal:'captureAll',
+  zh:'<p>后 = 车 + 象：可以横、竖、斜任意方向走，格数不限。后是最强的子，价值 9 个兵，千万别随便丢掉！</p><p class="task">练习：用后吃掉所有黑兵。</p>',
+  en:'<p>The queen = rook + bishop: it moves any number of squares in any straight line — across, up/down or diagonally. It is the strongest piece (about 9 pawns), so guard it well!</p><p class="task">Practice: capture all the black pawns with your queen.</p>'},
+ {t:['王','The king'],fen:'8/8/8/8/8/5p2/4p3/4K3 w - - 0 1',goal:'captureAll',
+  zh:'<p>王向任意方向走<b>一格</b>。王<b>不能走到被对方攻击的格子</b>。</p><p>注意：e2 的黑兵被 f3 的兵保护着，所以王不能直接吃它（吃了就会被 f3 的兵吃掉）。</p><p class="task">练习：用王吃掉两个黑兵。想一想先吃哪个。</p>',
+  en:'<p>The king moves <b>one square</b> in any direction. It may <b>never move to a square the enemy attacks</b>.</p><p>Look: the pawn on e2 is protected by the pawn on f3, so the king cannot take it yet (it would be capturing into an attack).</p><p class="task">Practice: capture both black pawns with your king. Think about which one to take first.</p>'},
+ {t:['将军和将死','Check and checkmate'],fen:'6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',goal:'mate',
+  zh:'<p><b>将军</b>：王被攻击。被将军的一方必须立刻解决：走开王、吃掉攻击的子，或者挡住。</p><p><b>将死</b>：被将军，而且怎么都解决不了——游戏结束，将死的一方获胜。</p><p class="task">练习：走一步将死黑王。（黑王被自己的兵挡住了退路。）</p>',
+  en:'<p><b>Check</b>: the king is under attack. The side in check must fix it right away — move the king, capture the attacker, or block the attack.</p><p><b>Checkmate</b>: the king is in check and there is no way out. The game ends and the side that gave mate wins.</p><p class="task">Practice: checkmate the black king in one move. (Its own pawns block its escape.)</p>'},
+ {t:['用后将死','Mate with the queen'],fen:'k7/8/1K6/8/8/8/8/7Q w - - 0 1',goal:'mate',
+  zh:'<p>王和后配合，就能将死对方的王：自己的王控制逃跑的格子，后来将军。</p><p class="task">练习：走一步将死黑王。</p>',
+  en:'<p>King and queen together can checkmate: your king covers the escape squares while the queen gives check.</p><p class="task">Practice: checkmate the black king in one move.</p>'},
+ {t:['王车易位','Castling'],fen:'4k3/8/8/8/8/8/5PPP/4K2R w K - 0 1',goal:'castle',
+  zh:'<p>王车易位是唯一一次可以同时走两个子的走法：王向车的方向走<b>两格</b>，车跳到王的另一边。</p><p>条件：王和这个车都<b>还没走过</b>；中间没有子；王<b>没有被将军</b>，也不能经过或到达被攻击的格子。</p><p>易位能让王躲到安全的地方，同时把车带出来。开局最好尽早易位！</p><p class="task">练习：点王，再点 g1，完成王车易位。</p>',
+  en:'<p>Castling is the only move with two pieces: the king moves <b>two squares</b> toward a rook, and the rook jumps to the other side of the king.</p><p>Rules: neither the king nor that rook has <b>moved yet</b>; the squares between are empty; the king is <b>not in check</b>, and it may not pass through or land on an attacked square.</p><p>Castling tucks the king away and brings the rook into play — castle early!</p><p class="task">Practice: tap your king, then g1, to castle.</p>'},
+ {t:['吃过路兵','En passant'],fen:'4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1',goal:'ep',
+  zh:'<p>黑兵刚从 d7 走两格到了 d5，正好从你的 e5 兵旁边经过。</p><p>这时你可以<b>当作它只走了一格</b>那样吃掉它：你的兵斜走到 d6，把 d5 的兵吃掉。这叫“吃过路兵”，<b>只能在对方刚走完的下一步</b>使用。</p><p class="task">练习：用 e5 的兵吃过路兵。</p>',
+  en:'<p>The black pawn just moved two squares, from d7 to d5, passing right beside your pawn on e5.</p><p>You may capture it <b>as if it had moved only one square</b>: your pawn goes diagonally to d6 and removes the pawn on d5. This is "en passant", and it is only allowed <b>on the very next move</b>.</p><p class="task">Practice: capture en passant with your e5 pawn.</p>'},
+ {t:['兵的升变','Promotion'],fen:'4k3/1P6/8/8/8/8/8/4K3 w - - 0 1',goal:'promote',
+  zh:'<p>兵走到对方的底线（第 8 横线）时，<b>必须升变</b>成后、车、象或马。几乎总是选后！</p><p class="task">练习：把兵走到 b8，让它升变。</p>',
+  en:'<p>When a pawn reaches the far end (the 8th rank) it <b>must promote</b> to a queen, rook, bishop or knight. Almost always choose a queen!</p><p class="task">Practice: push your pawn to b8 and promote it.</p>'},
+ {t:['子力价值','Piece values'],fen:START,
+  zh:'<p>交换棋子时，用这个价值表判断划不划算：</p><ul><li>兵 = 1</li><li>马 = 3</li><li>象 = 3</li><li>车 = 5</li><li>后 = 9</li><li>王 = 无价（被将死就输了）</li></ul><p>例如用马（3）换对方的车（5）是赚的；用后（9）换车（5）就亏了。</p>',
+  en:'<p>Use these values to judge whether a trade is good:</p><ul><li>Pawn = 1</li><li>Knight = 3</li><li>Bishop = 3</li><li>Rook = 5</li><li>Queen = 9</li><li>King = priceless (if it is mated, you lose)</li></ul><p>Giving a knight (3) for a rook (5) wins material; giving a queen (9) for a rook (5) loses it.</p>'},
+ {t:['开局原则','Opening principles'],fen:'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4',
+  zh:'<p>开局（前 10 步左右）记住五条：</p><ol><li><b>占中心</b>：先走 e4 或 d4。</li><li><b>出子</b>：尽快把马和象走出来。“先出马，后出象”。</li><li><b>早易位</b>：把王藏好，把车连起来。</li><li><b>别早出后</b>：后太早出来会被追着打。</li><li><b>同一个子别走两次</b>，除非有好理由。</li></ol><p>棋盘上是一个经典开局（意大利开局）：双方都占了中心、出了马和象，白方下一步就可以易位。</p>',
+  en:'<p>In the opening (about the first 10 moves), remember five rules:</p><ol><li><b>Take the center</b>: start with e4 or d4.</li><li><b>Develop</b>: bring out knights and bishops quickly — "knights before bishops".</li><li><b>Castle early</b>: hide the king and connect the rooks.</li><li><b>Don\'t bring the queen out early</b>: it gets chased around.</li><li><b>Don\'t move the same piece twice</b> without a good reason.</li></ol><p>The board shows a classic opening (the Italian Game): both sides hold the center and have developed; White can castle next move.</p>'},
+ {t:['和棋','Draws'],fen:'7k/5Q2/6K1/8/8/8/8/8 b - - 0 1',
+  zh:'<p>不是每盘棋都有输赢。和棋的情况：</p><ul><li><b>逼和</b>：轮到一方走，他没有被将军，但没有任何合法的着法。棋盘上就是：黑王没被将军，却哪儿也去不了——这是和棋！领先的一方最容易犯这个错。</li><li><b>三次重复</b>：同一个局面出现三次。</li><li><b>50 步规则</b>：双方连续 50 步都没有吃子、也没有走兵。</li><li><b>子力不足</b>：比如只剩两个王，谁也将不死谁。</li></ul>',
+  en:'<p>Not every game has a winner. Ways a game is drawn:</p><ul><li><b>Stalemate</b>: the side to move is not in check but has no legal move. On the board, the black king is not in check yet cannot move — a draw! This is a common mistake by the side that is winning.</li><li><b>Threefold repetition</b>: the same position appears three times.</li><li><b>50-move rule</b>: 50 moves by each side with no capture and no pawn move.</li><li><b>Not enough material</b>: e.g. only the two kings are left, so nobody can checkmate.</li></ul>'}
+];
+
+// ===== App: boards, play mode, lessons, language =====
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('chessT-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('chessT-'+k,JSON.stringify(v))}catch(e){}}};
+LANG=store.get('lang','zh');
+const I18N={
+ title:['国际象棋老师','Chess Teacher'],sub:['边下边学：每一步都有点评和理由','Learn as you play: every move graded and explained'],
+ learn:['学下棋','Learn'],play:['对弈','Play'],newg:['新对局','New game'],undo:['悔棋','Undo'],hint:['提示','Hint'],rev:['本局总结','Game review'],
+ teach:['每步都点评','Grade every move'],cards:['老师点评','Teacher'],moves:['棋谱','Moves'],
+ note:['记谱：N=马 B=象 R=车 Q=后 K=王，兵不写字母。x=吃子，+=将军，#=将死，O-O=短易位，O-O-O=长易位。例如 Nf3 = 马走到 f3。','Notation: N=knight B=bishop R=rook Q=queen K=king, pawns have no letter. x=capture, +=check, #=checkmate, O-O=castle short, O-O-O=castle long. Nf3 = knight to f3.'],
+ lessons:['课程','Lessons'],lreset:['重来','Reset'],lprev:['上一课','Previous'],lnext:['下一课','Next lesson'],
+ lv1:['简单','Easy'],lv2:['普通','Normal'],lv3:['困难','Hard']};
+function applyLang(){
+  document.documentElement.lang=LANG==='en'?'en':'zh-CN';
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=I18N[e.dataset.i][LANG==='en'?1:0]);
+  [...$('lvl').options].forEach((o,i)=>o.textContent=I18N['lv'+(i+1)][LANG==='en'?1:0]);
+  $('lang').textContent=LANG==='en'?'中文':'EN';
+}
+
+// ---------- board widget ----------
+const GL=['','♟','♞','♝','♜','♛','♚'];
+const COL={best:'#1d4ed8',alt:'#60a5fa',threat:'#d9580b'};
+function makeBoard(el,onSq){
+  el.innerHTML='<div class="sqs"></div><svg class="ov" viewBox="0 0 800 800"></svg>';
+  const grid=el.firstChild,ov=el.lastChild,cells=[];
+  for(let i=0;i<64;i++){const d=document.createElement('div'),r=i>>3,c=i&7;d.className='sq '+((r+c)%2?'d':'l');d.dataset.q=i;
+    d.setAttribute('role','button');d.setAttribute('aria-label',sqName(i));grid.appendChild(d);cells.push(d)}
+  grid.addEventListener('click',e=>{const d=e.target.closest('.sq');if(d)onSq(+d.dataset.q)});
+  return{el,render(st,o={}){
+    const tg=new Set((o.targets||[]).map(mT)),lf=o.last!=null?mF(o.last):-1,lt=o.last!=null?mT(o.last):-1;
+    const ck=[1,-1].map(s=>{const k=kingSq(st.b,s);return k>=0&&attacked(st.b,k,-s)?k:-1});
+    for(let i=0;i<64;i++){const p=st.b[i],r=i>>3,c=i&7,d=cells[i];
+      d.className='sq '+((r+c)%2?'d':'l')+(i===o.sel?' sel':'')+(i===lf||i===lt?' last':'')+(ck.includes(i)?' chk':'')+(o.stars&&o.stars.includes(i)?' star':'');
+      let h=p?`<span class="pc ${p>0?'w':'b'}">${GL[Math.abs(p)]}\uFE0E</span>`:'';
+      if(tg.has(i))h+=p||(st.ep===i&&Math.abs(st.b[o.sel])===PW)?'<span class="ring"></span>':'<span class="dot"></span>';
+      if(r===7)h+=`<span class="co f">${FILES[c]}</span>`;if(c===0)h+=`<span class="co r">${8-r}</span>`;
+      d.innerHTML=h;
+      const nm=p?(p>0?tr('白','White '):tr('黑','Black '))+tr(PNZ[Math.abs(p)],PNE[Math.abs(p)]):'';d.setAttribute('aria-label',sqName(i)+(nm?' '+nm:''))}
+    let s='<defs>'+Object.entries(COL).map(([k,c])=>`<marker id="${el.id}-${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')+'</defs>';
+    for(const a of o.arrows||[]){const f=mF(a.m),t=mT(a.m),x1=(f&7)*100+50,y1=(f>>3)*100+50,x2=(t&7)*100+50,y2=(t>>3)*100+50,L=Math.hypot(x2-x1,y2-y1),k=(L-34)/L;
+      s+=`<line x1="${x1}" y1="${y1}" x2="${x1+(x2-x1)*k}" y2="${y1+(y2-y1)*k}" stroke="${COL[a.c]}" stroke-width="${a.c==='alt'?12:16}" stroke-linecap="round" opacity=".8" marker-end="url(#${el.id}-${a.c})"/>`}
+    ov.innerHTML=s}};
+}
+// promotion chooser; resolves with the chosen move
+function pickPromo(el,moves,side){return new Promise(res=>{
+  const w=document.createElement('div');w.className='promo';
+  w.innerHTML=`<div><b>${tr('兵升变成：','Promote to:')}</b><div class="opts">${[QQ,RR,BB,NN].map(p=>`<button data-p="${p}" aria-label="${tr(PNZ[p],PNE[p])}"><span class="pc ${side>0?'w':'b'}" style="font-size:40px">${GL[p]}\uFE0E</span></button>`).join('')}</div></div>`;
+  el.appendChild(w);w.querySelector('button').focus();
+  w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;w.remove();res(moves.find(m=>mP(m)===+b.dataset.p))})})}
+// shared tap logic: select a piece of side `s`, then a target
+function tapper(getSt,getMoves,onMove,redraw,boardEl){
+  const t={sel:-1,targets:[]};
+  t.tap=async i=>{const st=getSt();
+    if(t.sel>=0){const ms=t.targets.filter(m=>mT(m)===i);
+      if(ms.length){t.sel=-1;t.targets=[];redraw();const m=ms.length>1?await pickPromo(boardEl,ms,st.s):ms[0];onMove(m);return}}
+    if(st.b[i]&&(st.b[i]>0)===(st.s>0)&&t.sel!==i){t.sel=i;t.targets=getMoves().filter(m=>mF(m)===i)}else{t.sel=-1;t.targets=[]}
+    redraw()};
+  t.clear=()=>{t.sel=-1;t.targets=[]};
+  return t;
+}
+const MV=(st,m)=>`<span class="mv">${san(st,m)}</span>`;
+const ul=rs=>`<ul>${rs.map(r=>`<li class="${r.k}">${r.x}</li>`).join('')}</ul>`;
+const fmt=v=>v>MATE-500?tr('白方可以强行将死','White can force mate'):v<-(MATE-500)?tr('黑方可以强行将死','Black can force mate'):(v>=0?'+':'')+(v/100).toFixed(1);
+
+// ---------- play mode ----------
+let st=fromFEN(START),hist=[],arrows=[],phase='user',pending=null,rev={},retracted=[];
+const cards=$('cards'),statusEl=$('status');
+const pb=makeBoard($('pb'),i=>{if(phase==='user'&&st.s>0)ptap.tap(i)});
+const ptap=tapper(()=>st,()=>legal(st),m=>userMove(m),()=>draw(),$('pb'));
+function reps(){const k=posKey(st);let n=1;for(const h of hist)if(h.key===k)n++;return n}
+function draw(){
+  pb.render(st,{sel:ptap.sel,targets:ptap.targets,last:hist.length?hist[hist.length-1].m:null,arrows});
+  const ml=[];for(let i=0;i<hist.length;i+=2)ml.push(`<li><span class="mv">${hist[i].san}</span>${hist[i+1]?` &nbsp; <span class="mv">${hist[i+1].san}</span>`:''}</li>`);
+  $('moves').innerHTML=ml.join('');
+  const busy=phase==='think';
+  $('undo').disabled=busy||!hist.length;$('hint').disabled=phase!=='user';$('newg').disabled=busy;$('rev').disabled=busy||phase==='review'||!hist.length;
+}
+function setStatus(t,busy){statusEl.textContent=t;statusEl.className=busy?'busy':''}
+function addCard(cls,html){const d=document.createElement('div');d.className='card '+cls;d.innerHTML=html;cards.prepend(d);while(cards.children.length>10)cards.lastChild.remove();return d}
+function save(){store.set('game',hist.map(h=>h.m));store.set('lvl',$('lvl').value);store.set('teach',$('teach').checked)}
+function play(m){const key=posKey(st),s=san(st,m),u=make(st,m);hist.push({m,u,san:s,key})}
+function takeBack(){const h=hist.pop();if(!h)return;unmake(st,h.u);
+  const r=rev[hist.length];if(r&&r.m===h.m&&r.loss>150)retracted.push(r);delete rev[hist.length]}
+function checkEnd(){
+  const g=gameStatus(st,reps());if(!g)return false;
+  phase='over';let title,msg;
+  if(g==='mate'){const win=st.s<0;title=win?tr('你赢了！','You won!'):tr('被将死了','Checkmated');
+    msg=win?tr('将死！漂亮的一局。','Checkmate! Well played.'):tr('你的王被将死了。可以点“悔棋”回去找更好的防守，或者开始新对局。','Your king was checkmated. Tap Undo to look for a better defense, or start a new game.')}
+  else{title=tr('和棋','Draw');msg={stalemate:tr('逼和：轮到走棋的一方没被将军，却无棋可走。','Stalemate: the side to move is not in check but has no legal move.'),
+    fifty:tr('50 步规则：连续 50 回合没有吃子也没有走兵。','50-move rule: 50 moves each with no capture or pawn move.'),
+    repeat:tr('同一局面出现了三次。','The same position appeared three times.'),material:tr('子力不足，谁也将不死谁。','Not enough material for either side to checkmate.')}[g]}
+  setStatus(title+(g==='mate'?'':' — '+msg));
+  addCard('g-end',`<div class="gh"><b>${title}</b></div><p>${msg}</p>`);
+  draw();setTimeout(review,300);return true;
+}
+function userMove(m){
+  const before=clone(st),ply=hist.length;
+  play(m);arrows=[];phase='think';save();draw();
+  if(checkEnd())return;
+  if(!$('teach').checked){computerTurn();return}
+  setStatus(tr('老师正在分析你这步棋…','The teacher is looking at your move…'),true);
+  setTimeout(()=>{
+    const list=analyze(before,2),mine=list.find(x=>x.m===m),best=list[0];
+    const loss=Math.max(0,best.v-mine.v),[cls,title,line]=grade(loss,m===best.m);
+    rev[ply]=moveInfo(before,m,list,ply);
+    const after=clone(before);make(after,m);
+    const reply=legal(after).length?bestMove(after,2):null;
+    let h=`<div class="gh"><b>${title}</b><span>${tr('你走了','You played')} ${MV(before,m)}</span></div><p>${line}</p>${ul(explain(before,m))}`;
+    const bad=loss>150;
+    if(loss>50&&reply){
+      const rr=explain(after,reply.m).filter(r=>r.k==='good');
+      h+=`<h4>${tr('问题在哪里','What goes wrong')}</h4><p>${tr('黑方可以应','Black can answer')} ${MV(after,reply.m)}${rr.length?tr('：',':'):'.'}</p>${rr.length?ul(rr):''}`;
+      if(mine.v<-(MATE-500))h+=`<p><b>${tr('这步棋会让黑方形成将死！','This move lets Black force checkmate!')}</b></p>`;
+    }
+    const alts=list.filter(x=>x.m!==m).slice(0,3);
+    if(loss>50){
+      h+=`<h4>${tr('更好的着法：','Better move: ')}${MV(before,best.m)} <span class="d">${loss>=MATE/2?tr('可以避免被将死或直接取胜','avoids mate or wins outright'):tr('大约好 '+(loss/100).toFixed(1)+' 个兵','about '+(loss/100).toFixed(1)+' pawns better')}</span></h4>${ul(explain(before,best.m))}`;
+      const others=alts.filter(x=>x.m!==best.m&&best.v-x.v<=60).slice(0,2);
+      if(others.length)h+=`<h4>${tr('其他好的选择','Other good options')}</h4>`+others.map(x=>`<div class="alt">${MV(before,x.m)}${ul(explain(before,x.m))}</div>`).join('');
+    }else if(alts.length){
+      const x=m===best.m?alts[0]:best;h+=`<h4>${tr('同样不错的着法','Another good move')}</h4><div class="alt">${MV(before,x.m)}${ul(explain(before,x.m))}</div>`;
+    }
+    h+=`<p class="sc">${tr('走完后的局面评分：','Position after your move: ')}${fmt(mine.v)}${tr('（正数 = 白方占优，1.0 ≈ 一个兵）',' (plus = White is better, 1.0 ≈ one pawn)')}</p>`;
+    if(bad){
+      h+=`<div class="btns"><button class="pri" data-a="back">${tr('悔棋重走','Take it back')}</button><button data-a="keep">${tr('坚持这步棋','Keep my move')}</button></div>`;
+      const card=addCard(cls,h);phase='review';
+      arrows=reply?[{m:reply.m,c:'threat'}]:[];
+      pending={best,alts:alts.filter(x=>x.m!==best.m&&best.v-x.v<=60).slice(0,2)};
+      setStatus(tr(`${title}。先看看老师的点评，再做选择。`,`${title}. Read the teacher's notes, then choose.`));draw();
+      card.querySelector('[data-a=back]').onclick=()=>{if(phase!=='review')return;takeBack();phase='user';save();
+        arrows=[{m:pending.best.m,c:'best'},...pending.alts.map(x=>({m:x.m,c:'alt'}))];card.querySelector('.btns').remove();
+        setStatus(tr('已悔棋。蓝色箭头是更好的着法——轮到你了。','Move taken back. Blue arrows show better moves — your turn.'));draw()};
+      card.querySelector('[data-a=keep]').onclick=()=>{if(phase!=='review')return;card.querySelector('.btns').remove();computerTurn()};
+    }else{addCard(cls,h);computerTurn()}
+  },40);
+}
+function computerTurn(){
+  phase='think';setStatus(tr('电脑正在思考…','The computer is thinking…'),true);draw();
+  setTimeout(()=>{
+    const lv=+$('lvl').value,before=clone(st);let m;
+    if(lv===1){const l=analyze(st,1),ok=l.filter(x=>x.v>=l[0].v-80);m=ok[Math.random()*ok.length|0].m}
+    else m=bestMove(st,lv===2?3:4).m;
+    const rs=explain(before,m);play(m);arrows=[];save();
+    addCard('g-cpu',`<div class="gh"><b>${tr('黑方走了','Black played')}</b><span>${MV(before,m)}</span></div><p>${tr('电脑为什么这样走：','Why the computer played it:')}</p>${ul(rs)}${inCheck(st,1)&&legal(st).length?`<p><b>${tr('你被将军了——必须先保护你的王！','You are in check — you must protect your king first!')}</b></p>`:''}`);
+    if(checkEnd())return;
+    phase='user';setStatus(inCheck(st,1)?tr('你被将军了！轮到你走（白方）。','You are in check! Your move (White).'):tr('轮到你走（白方）。','Your move (White).'));draw();
+  },40);
+}
+$('hint').onclick=()=>{
+  if(phase!=='user')return;phase='think';setStatus(tr('老师正在找好棋…','The teacher is looking for a good move…'),true);draw();
+  setTimeout(()=>{
+    const l=analyze(st,2).slice(0,3);
+    arrows=l.map((x,i)=>({m:x.m,c:i?'alt':'best'}));
+    addCard('g-good',`<div class="gh"><b>${tr('提示','Hint')}</b></div><h4>${tr('最佳：','Best: ')}${MV(st,l[0].m)}</h4>${ul(explain(st,l[0].m))}`+l.slice(1).map(x=>`<div class="alt">${MV(st,x.m)}<span class="d">${((x.v-l[0].v)/100).toFixed(1)}</span>${ul(explain(st,x.m))}</div>`).join(''));
+    phase='user';setStatus(tr('轮到你走（白方）。蓝色箭头是老师推荐的着法。','Your move (White). Blue arrows show the teacher\'s suggestions.'));draw();
+  },40);
+};
+$('undo').onclick=()=>{
+  if(phase==='think'||!hist.length)return;
+  takeBack();if(st.s!==1)takeBack();
+  phase='user';ptap.clear();arrows=[];pending=null;save();
+  cards.querySelectorAll('.btns').forEach(b=>b.remove());
+  setStatus(tr('已悔棋。轮到你走（白方）。','Move taken back. Your move (White).'));draw();
+};
+$('newg').onclick=()=>{
+  if(phase==='think')return;
+  st=fromFEN(START);hist=[];ptap.clear();arrows=[];phase='user';pending=null;rev={};retracted=[];save();
+  cards.querySelectorAll('.btns').forEach(b=>b.remove());
+  addCard('',`<div class="gh"><b>${tr('新对局','New game')}</b></div><p>${tr('祝你好运！好的第一步：e4 或 d4（占领中心），或者 Nf3（出马）。','Good luck! Strong first moves: e4 or d4 (take the center), or Nf3 (develop a knight).')}</p>`);
+  setStatus(tr('轮到你走（白方）。','Your move (White).'));draw();
+};
+$('lvl').onchange=save;$('teach').onchange=save;
+
+// ---------- after-game review ----------
+function review(){
+  if(phase==='think'||phase==='review')return;
+  const plies=[];for(let i=0;i<hist.length;i+=2)plies.push(i);
+  if(!plies.length){addCard('g-sum',`<div class="gh"><b>${tr('本局总结','Game review')}</b></div><p>${tr('你还没有走棋，走几步之后再来看总结吧。','You have not moved yet — play a few moves first.')}</p>`);return}
+  const prev=phase,prevTxt=statusEl.textContent,boards=[],b=fromFEN(START);
+  for(const h of hist){boards.push(clone(b));make(b,h.m)}
+  const todo=plies.filter(i=>!rev[i]||rev[i].m!==hist[i].m);
+  phase='think';draw();let k=0;
+  const step=()=>{
+    if(k<todo.length){const i=todo[k++];setStatus(tr(`老师正在复盘这一局…（${k}/${todo.length}）`,`The teacher is reviewing the game… (${k}/${todo.length})`),true);
+      rev[i]=moveInfo(boards[i],hist[i].m,analyze(boards[i],2),i);setTimeout(step,0);return}
+    showSummary(plies.map(i=>rev[i]),prev);
+    phase=prev;setStatus(prev==='over'?prevTxt:tr('总结已经出来了，可以继续下棋。','Your review is ready — you can keep playing.'));draw();
+  };
+  setStatus(tr('老师正在复盘这一局…','The teacher is reviewing the game…'),true);setTimeout(step,30);
+}
+function showSummary(items,prev){
+  const order=['g-best','g-good','g-inacc','g-mist','g-blun'],cnt={};
+  for(const r of items){const g=grade(r.loss,r.isBest)[0];cnt[g]=(cnt[g]||0)+1}
+  const names={'g-best':tr('最佳','Best'),'g-good':tr('好棋','Good'),'g-inacc':tr('欠佳','Inaccuracy'),'g-mist':tr('失误','Mistake'),'g-blun':tr('大错','Blunder')};
+  const n=items.length,okN=(cnt['g-best']||0)+(cnt['g-good']||0),badN=(cnt['g-mist']||0)+(cnt['g-blun']||0);
+  let res;if(prev==='over'){const g=gameStatus(st,reps());res=g==='mate'?(st.s<0?tr('你赢了','You won'):tr('黑方获胜','Black won')):tr('和棋','Draw')}
+  else res=tr(`对局进行中，第 ${st.fm} 回合`,`Game in progress, move ${st.fm}`);
+  const rd=r=>tr(`第 ${r.ply/2+1} 步`,`Move ${r.ply/2+1}`);
+  const pawns=v=>v>=MATE/2?tr('可以避免被将死或直接取胜','avoids mate or wins outright'):tr('大约好 '+(v/100).toFixed(1)+' 个兵','about '+(v/100).toFixed(1)+' pawns better');
+  let h=`<div class="gh"><b>${tr('本局总结','Game review')}</b><span>${res} · ${tr(`你走了 ${n} 步`,`you made ${n} moves`)}</span></div>`;
+  h+=`<div class="tally">${order.map(g=>`<span class="t-${g.slice(2)}">${names[g]} ${cnt[g]||0}</span>`).join('')}</div>`;
+  const pct=Math.round(okN/n*100);
+  let overall=tr(`${pct}% 的着法是最佳或好棋。`,`${pct}% of your moves were best or good. `);
+  if(!badN)overall+=tr('整盘没有明显的失误，下得很稳！','No real mistakes the whole game — very solid!');
+  else{const sec=items.filter(r=>r.loss>150),op=sec.filter(r=>r.ply<20).length,mid=sec.length-op;
+    overall+=tr(`有 ${badN} 步失误或大错，`,`${badN} mistake(s) or blunder(s), `)+(op>mid?tr('主要出在开局（前十步）。','mostly in the opening (first ten moves).'):op===0?tr('主要出在中局以后。','mostly after the opening.'):tr('开局和中局都有。','both in the opening and later.'))}
+  h+=`<p>${overall}</p>`;
+  // what went well
+  const goods=items.filter(r=>r.isBest||r.loss<=10).map(r=>({r,ex:explain(r.st,r.m).filter(x=>x.k==='good')})).filter(x=>x.ex.length).sort((a,b)=>b.ex.length-a.ex.length).slice(0,3).sort((a,b)=>a.r.ply-b.r.ply);
+  if(goods.length)h+=`<h4>${tr('下得好的地方','What went well')}</h4>`+ul(goods.map(({r,ex})=>({k:'good',x:`${rd(r)} ${MV(r.st,r.m)}${tr('：',' — ')}${ex[0].x}`})));
+  const key=items.filter(r=>r.loss>50).sort((a,b)=>b.loss-a.loss).slice(0,4);
+  if(key.length){
+    h+=`<h4>${tr('最需要改进的几步','Moves to improve')}</h4>`;
+    for(const r of key){
+      const after=clone(r.st);make(after,r.m);
+      const why=explain(r.st,r.m).filter(x=>x.k==='bad');
+      const rep=legal(after).length?bestMove(after,2):null;
+      if(rep){const rr=explain(after,rep.m).filter(x=>x.k==='good');
+        why.push({k:'bad',x:tr('黑方可以应 ','Black can answer ')+MV(after,rep.m)+(rr.length?tr('：',': ')+rr.map(x=>x.x.replace(/[。！.!]$/,'')).join(tr('；','; '))+tr('。','.'):tr('，局面变得对你不利。',', and your position gets worse.'))})}
+      if(r.v<-(MATE-500))why.push({k:'bad',x:tr('这步棋让黑方有了将死。','This move allowed Black to force checkmate.')});
+      if(!why.length)why.push({k:'info',x:tr('这步没有直接丢子，但浪费了时间，让黑方更舒服。','It does not lose material directly, but it wastes time and makes Black\'s life easier.')});
+      const bx=explain(r.st,r.best),good=bx.filter(x=>x.k!=='bad');
+      if(bx.some(x=>x.k==='bad'))good.push({k:'info',x:r.loss>=MATE/2?tr('虽然要付出一点代价，但能挡住将死。','It costs something, but it stops the checkmate.'):tr('虽然有一点代价，但整体比你的着法划算得多。','It has a small cost, but overall it is much better than your move.')});
+      else if(!good.length)good.push({k:'info',x:tr('能稳住局面，不给黑方机会。','It keeps the position safe and gives Black no chances.')});
+      h+=`<div class="alt"><div><b>${rd(r)}</b> · ${grade(r.loss,false)[1]} · ${tr('你走了','you played')} ${MV(r.st,r.m)}</div>`+
+        `<p class="lb">${tr('问题在哪里','What went wrong')}</p>${ul(why)}`+
+        `<p class="lb">${tr('更好的着法：','Better: ')}${MV(r.st,r.best)} <span class="d">${pawns(r.loss)}</span></p>${ul(good)}</div>`;
+    }
+  }
+  if(retracted.length){
+    h+=`<h4>${tr('你悔过的棋','Moves you took back')}</h4><p class="sc">${tr('这些失误你已经悔棋改正了，但值得记住：','You fixed these by taking them back, but they are worth remembering:')}</p>`;
+    h+=ul(retracted.slice(-3).map(r=>({k:'bad',x:tr(`${rd(r)}：先走了 ${MV(r.st,r.m)}（${grade(r.loss,false)[1]}），更好的是 ${MV(r.st,r.best)}。`,`${rd(r)}: you first played ${MV(r.st,r.m)} (${grade(r.loss,false)[1]}); better was ${MV(r.st,r.best)}.`)})));
+  }
+  h+=`<h4>${tr('下一局要注意','For your next game')}</h4>`+ul(summaryTips(items,hist));
+  addCard('g-sum',h);
+}
+$('rev').onclick=review;
+
+// ---------- lessons ----------
+let li=store.get('lesson',0),done=new Set(store.get('done',[])),lst=null,lsolved=false;
+const lb=makeBoard($('lb'),i=>{if(LESSONS[li].goal&&!lsolved)ltap.tap(i)});
+const lmoves=()=>kingSq(lst.b,1)>=0?legal(lst):gen(lst,false);
+const ltap=tapper(()=>lst,lmoves,m=>lessonMove(m),()=>ldraw(),$('lb'));
+let llast=null;
+function ldraw(){lb.render(lst,{sel:ltap.sel,targets:ltap.targets,last:llast})}
+function lstat(t,ok){$('lstatus').innerHTML=ok?`<span class="ok">${t}</span>`:t}
+function openLesson(i){
+  li=Math.max(0,Math.min(LESSONS.length-1,i));store.set('lesson',li);
+  const L=LESSONS[li];lst=fromFEN(L.fen);lsolved=false;llast=null;ltap.clear();
+  $('llist').innerHTML=LESSONS.map((x,j)=>`<button class="${j===li?'on':''}${done.has(j)?' done':''}" data-j="${j}">${j+1}. ${tr(x.t[0],x.t[1])}</button>`).join('');
+  $('ltext').innerHTML=`<h2>${li+1}. ${tr(L.t[0],L.t[1])}</h2>`+(LANG==='en'?L.en:L.zh);
+  lstat(L.goal?tr('轮到你：点一个白子，再点它要去的格子。','Your turn: tap a white piece, then the square to move to.'):tr('看完说明，点“下一课”继续。','Read the notes, then tap Next lesson.'));
+  if(!L.goal){done.add(li);store.set('done',[...done])}
+  $('lprev').disabled=li===0;$('lnext').disabled=li===LESSONS.length-1;$('lreset').disabled=!L.goal;
+  ldraw();
+}
+$('llist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openLesson(+b.dataset.j)});
+function lessonMove(m){
+  const L=LESSONS[li],fl=mFl(m);make(lst,m);llast=m;
+  let ok=false,msg='';
+  if(L.goal==='captureAll'){const left=lst.b.filter(p=>p<0&&p!==-KK).length;ok=!left;if(!ok)msg=tr(`很好！还剩 ${left} 个。`,`Nice! ${left} to go.`)}
+  else if(L.goal==='mate'){ok=inCheck(lst,-1)&&!legal(lst).length;if(!ok)msg=inCheck(lst,-1)?tr('这是将军，但黑王还能逃。再试一次！','That is check, but the king can still escape. Try again!'):tr('这步没有将军。再试一次！','That is not check. Try again!')}
+  else if(L.goal==='castle'){ok=fl===2;if(!ok)msg=tr('这不是王车易位（王要一次走两格）。点“重来”再试。','That is not castling (the king moves two squares at once). Tap Reset and try again.')}
+  else if(L.goal==='ep'){ok=fl===1;if(!ok)msg=tr('这不是吃过路兵。点“重来”再试。','That is not en passant. Tap Reset and try again.')}
+  else if(L.goal==='promote'){ok=mP(m)>0;if(!ok)msg=tr('兵还没到底线。','The pawn has not reached the last rank yet.')}
+  lst.s=1;lst.ep=-1; // Black never moves in lessons
+  if(ok){lsolved=true;done.add(li);store.set('done',[...done]);
+    lstat(tr('完成了！🎉 点“下一课”继续。','Done! 🎉 Tap Next lesson to continue.'),true);
+    $('llist').querySelectorAll('button')[li].classList.add('done')}
+  else if(L.goal==='mate'||L.goal==='castle'||L.goal==='ep'){lsolved=true;lstat(msg.replace(tr('点“重来”再试。','Tap Reset and try again.'),''));
+    setTimeout(()=>{if(LESSONS[li]===L){lst=fromFEN(L.fen);lsolved=false;llast=null;ldraw()}},1400)}
+  else lstat(msg);
+  ldraw();
+}
+$('lreset').onclick=()=>openLesson(li);$('lprev').onclick=()=>openLesson(li-1);$('lnext').onclick=()=>openLesson(li+1);
+
+// ---------- tabs, language, start ----------
+function showTab(learn){$('learnView').classList.toggle('hide',!learn);$('playView').classList.toggle('hide',learn);
+  $('tLearn').setAttribute('aria-pressed',learn);$('tPlay').setAttribute('aria-pressed',!learn);store.set('tab',learn?'learn':'play')}
+$('tLearn').onclick=()=>showTab(true);$('tPlay').onclick=()=>showTab(false);
+$('lang').onclick=()=>{LANG=LANG==='en'?'zh':'en';store.set('lang',LANG);applyLang();openLesson(li);draw();
+  if(phase==='user')setStatus(tr('轮到你走（白方）。','Your move (White).'))};
+
+applyLang();
+$('lvl').value=store.get('lvl','2');$('teach').checked=store.get('teach',true);
+for(const m of store.get('game',[])){if(!legal(st).includes(m))break;play(m)}
+if(st.s!==1)takeBack();
+const firstTime=store.get('tab',null)===null;
+showTab(firstTime||store.get('tab')==='learn');
+addCard('',`<div class="gh"><b>${tr('欢迎','Welcome')}</b></div><p>${tr('你执白棋。点你的一个子，再点它要去的格子。每走一步，老师都会打分并讲理由；蓝色箭头是好棋，橙色箭头是对方的威胁。','You play White. Tap one of your pieces, then the square to move to. After every move the teacher grades it and explains why; blue arrows are good moves, orange arrows are threats.')}</p><p class="sc">${tr('还不会下？先点上面的“学下棋”。','New to chess? Start with Learn at the top.')}</p>`);
+if(!gameStatus(st,reps()))setStatus(tr('轮到你走（白方）。','Your move (White).'));else checkEnd();
+openLesson(li);draw();
+}
+
+</script>
+</body></html>
