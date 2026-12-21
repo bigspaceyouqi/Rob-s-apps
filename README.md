@@ -21,5 +21,6 @@
 - 每一步讲“为什么这样走、有什么好处”，分开局、中局、残局；其中3盘为逐步人工精讲
 - 猜一猜模式：轮到许银川走时先自己猜；执黑的对局自动翻转棋盘
 - 许银川风格总结（稳、换、磨）和新手术语表
+- 支持离线：联网打开一次后，没有网络也能使用（sw.js 离线缓存）
 
-文件：`xu-yinchuan/index.html`（页面）和 `xu-yinchuan/games.json`（棋谱和讲解数据）。
+文件：`xu-yinchuan/index.html`（页面）、`xu-yinchuan/games.json`（棋谱和讲解数据）、`xu-yinchuan/sw.js`（离线缓存，更新内容时把里面的 VERSION 改一下）、`xu-yinchuan/manifest.webmanifest`（主屏幕图标设置）。

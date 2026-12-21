@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="学许银川">
 <meta name="theme-color" content="#7a1610">
@@ -362,7 +363,7 @@ document.querySelector('nav').onclick=e=>{ const b=e.target.closest('[data-v]');
     for(;;){ const {done,value}=await rd.read(); if(done)break; chunks.push(value); got+=value.length; $('loadmsg').textContent=`已载入 ${Math.round(got/1024)} KB${total?' / '+Math.round(total/1024)+' KB':''}`; }
     const buf=new Uint8Array(got); let o=0; for(const c of chunks){buf.set(c,o);o+=c.length;}
     GAMES=JSON.parse(new TextDecoder().decode(buf));
-  }catch(e){ $('cur').innerHTML='<b>棋谱载入失败，请刷新页面重试。</b>'; return; }
+  }catch(e){ $('cur').innerHTML='<b>棋谱载入失败。第一次使用需要联网打开一次，之后没网也能用。</b>'; return; }
   prep();
   gi=Math.max(0, GAMES.findIndex(g=>g.id===store.g)); flip=GAMES[gi].side==='b';
   k=(store.k&&store.k[GAMES[gi].id])||0; go(k);
@@ -370,5 +371,6 @@ document.querySelector('nav').onclick=e=>{ const b=e.target.closest('[data-v]');
 }
 
 </script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
